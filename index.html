@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d110c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="robots" content="noindex, nofollow">
+  <title>L'Avent de Pauline</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+
+  <!-- Écran d'accès -->
+  <section id="gate" class="gate" hidden>
+    <div class="gate-box">
+      <div class="gate-icon">🎁</div>
+      <h1 class="gate-title"></h1>
+      <p class="gate-q"></p>
+      <form id="gate-form">
+        <input id="gate-input" type="text" autocomplete="off" autocapitalize="off" placeholder="Ta réponse…">
+        <button class="btn btn-primary" type="submit">Entrer</button>
+      </form>
+      <p class="gate-err" hidden>Hmm… ce n'est pas ça 😏</p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div>
+        <h1 class="brand"></h1>
+        <p class="sub"></p>
+      </div>
+      <div class="progress-pill" id="progress-pill"></div>
+    </header>
+
+    <main>
+      <section id="view-calendar" class="view active">
+        <div id="cal-grid" class="cal-grid"></div>
+      </section>
+
+      <section id="view-collection" class="view">
+        <div class="coll-head">
+          <div class="coll-count" id="coll-count"></div>
+          <div class="rar-summary" id="rar-summary"></div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="coll-grid" id="coll-grid"></div>
+      </section>
+
+      <section id="view-ach" class="view">
+        <div class="ach-list" id="ach-list"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button data-view="calendar" class="active"><span>📅</span>Calendrier</button>
+      <button data-view="collection"><span>🃏</span>Collection</button>
+      <button data-view="ach"><span>🏆</span>Succès</button>
+    </nav>
+  </div>
+
+  <!-- Fenêtre (jour, carte, lettre) -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel">
+      <button class="sheet-close" data-close aria-label="Fermer">✕</button>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Ouverture de booster -->
+  <div id="opening" class="opening" hidden></div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script src="data/cards.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
