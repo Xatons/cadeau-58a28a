@@ -33,7 +33,7 @@
     location.replace(location.pathname + (TEST ? "?test" : ""));
     return;
   }
-  const fresh = () => ({ opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {}, achSeen: {}, used: {}, claims: {} });
+  const fresh = () => ({ opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {}, achSeen: {}, used: {}, claims: {}, mirror: {}, heartDays: {}, heartSlots: {}, eggs: {} });
   let PROFILE = "pauline", KEY = BASE_KEY, state = fresh();
   function setProfile(p) {
     PROFILE = p;
@@ -72,8 +72,10 @@
     { id: "films", icon: "🎬", title: "Soirée plaid", desc: "Obtenir toutes les cartes Films & séries", check: () => catComplete("films"), prog: () => catProg("films") },
     { id: "quiz", icon: "🧠", title: "Je te connais par cœur", desc: "Réussir 5 quiz du premier coup", check: () => Object.keys(state.quizFirst).length >= 5, prog: () => [Math.min(Object.keys(state.quizFirst).length, 5), 5] },
     { id: "ontime", icon: "⏰", title: "Fidèle au poste", desc: "Ouvrir ta case le jour même 7 fois", check: () => Object.keys(state.onTime).length >= 7, prog: () => [Math.min(Object.keys(state.onTime).length, 7), 7] },
+    { id: "eggs", icon: "🥚", title: "Chasseuse d'easter eggs", desc: "Trouver 5 secrets cachés dans l'appli", check: () => eggCount() >= 5, prog: () => [Math.min(eggCount(), 5), 5], hidden: true, hint: "Des secrets se cachent dans l'appli… 🥚" },
     { id: "all", icon: "👑", title: "Collection complète", desc: "Obtenir toutes les cartes… une surprise t'attend", check: () => uniqueOwned() >= TOTAL(), prog: () => [uniqueOwned(), TOTAL()], card: "secret" }
   ];
+  const eggCount = () => Object.keys(state.eggs || {}).length;
   const REWARDS = C.rewards || {};
   const rewardOf = a => REWARDS[a.id] && REWARDS[a.id].title ? REWARDS[a.id] : null;
 
@@ -266,14 +268,14 @@
 
   const unknownHTML = c => `<div class="card unknown"><div class="card-in"><div class="card-frame"><span class="q">?</span></div><div class="unum">#${String(c.num).padStart(3, "0")}</div></div></div>`;
 
-  function packHTML(d, name, count) {
+  function packHTML(d, name, count, o = {}) {
     const flakes = [[8, 30], [84, 26], [14, 70], [80, 66], [50, 84], [26, 44], [72, 46]]
-      .map(([x, y], i) => `<i style="left:${x}%;top:${y}%">${i % 2 ? "❄" : "✦"}</i>`).join("");
-    return `<div class="pack-wrap"><div class="pack"><div class="pack-skin">
+      .map(([x, y], i) => `<i style="left:${x}%;top:${y}%">${o.cls ? (i % 2 ? "❤" : "✦") : i % 2 ? "❄" : "✦"}</i>`).join("");
+    return `<div class="pack-wrap"><div class="pack${o.cls ? " " + o.cls : ""}"><div class="pack-skin">
         <div class="pack-edge l"></div><div class="pack-edge r"></div>
         <div class="pack-snow">${flakes}</div>
         <div class="pack-logo"><small>L'AVENT DE</small><b>${esc(C.herName)}</b></div>
-        <div class="pack-emblem"><div><span>JOUR</span><b>${d}</b></div></div>
+        <div class="pack-emblem"><div><span>${esc(o.top || "JOUR")}</span><b>${esc(o.big || d)}</b></div></div>
         <div class="pack-name">${esc(name)}</div>
         <div class="pack-count">${count} CARTES</div>
         <div class="pack-tear"></div>
@@ -346,6 +348,10 @@
     try {
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
         DeviceOrientationEvent.requestPermission().catch(() => { });
+      }
+      // secouer le téléphone (boule à neige)
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        DeviceMotionEvent.requestPermission().catch(() => { });
       }
     } catch (e) { }
   }
@@ -469,19 +475,25 @@
     $("#back-day").addEventListener("click", () => openDay(d));
   }
 
-  function showCard(id, isReward) {
+  function showCard(id, isReward, mirror) {
     const c = BY_ID[id]; if (!c) return;
     const r = RAR[c.rarity];
+    const n = mirror ? state.mirror[id] : state.owned[id];
+    const other = mirror ? state.owned[id] : state.mirror[id];
     openSheet(`${isReward ? `<h2 class="day-title" style="text-align:center">🗝️ Récompense secrète</h2>` : ""}
-      <div class="detail-card tiltable">${cardHTML(c)}</div>
+      <div class="detail-card tiltable">${cardHTML(c, mirror ? { mirror: true } : {})}</div>
       <p class="tilt-tip">Incline ton téléphone ou bouge la carte du doigt ✨</p>
       <div class="detail-info">
-        <span class="detail-rarity" style="color:${r.color}">${r.label}</span>
+        <span class="detail-rarity" style="color:${r.color}">${mirror ? "💗 Version miroir · " : ""}${r.label}</span>
         <h2 class="day-title" style="font-size:24px">${esc(c.title)}</h2>
         ${c.anecdote ? `<p class="detail-anec">${esc(c.anecdote)}</p>` : ""}
-        <p class="detail-meta">${[c.date, c.place].filter(Boolean).map(esc).join(" · ")}${state.owned[id] > 1 ? " · possédée ×" + state.owned[id] : ""}</p>
+        <p class="detail-meta">${[c.date, c.place].filter(Boolean).map(esc).join(" · ")}${n > 1 ? " · possédée ×" + n : ""}</p>
+        ${other ? `<button class="v-link mirror-switch" id="mirror-switch">${mirror ? "Voir la carte normale" : "💗 Voir la version miroir"}</button>` : ""}
       </div>`);
-    bindTilt($(".detail-card"));
+    const wrap = $(".detail-card");
+    bindTilt(wrap);
+    const sw = $("#mirror-switch"); if (sw) sw.addEventListener("click", () => showCard(id, false, !mirror));
+    Eggs.onCard(c, wrap);
   }
 
   /* ---------------- ouverture d'un booster ---------------- */
@@ -545,22 +557,35 @@
     packEl.addEventListener("pointercancel", end);
   });
 
-  async function openBooster(d, i) {
+  function openBooster(d, i) {
     const b = DAYS[d].boosters[i];
-    const cards = b.cards.map(id => BY_ID[id]).filter(Boolean).sort((a, z) => RAR[a.rarity].rank - RAR[z.rarity].rank);
+    const cards = b.cards.map(id => BY_ID[id]).filter(Boolean);
+    return runPack(cards, packHTML(d, b.name, cards.length), {
+      isNew: c => !state.owned[c.id],
+      onCut: () => {
+        state.opened[bid(d, i)] = Date.now();
+        if (isToday(d)) state.onTime[d] = true;
+        cards.forEach(c => { state.owned[c.id] = (state.owned[c.id] || 0) + 1; });
+      },
+      onClose: () => closeOpening(d)
+    });
+  }
+
+  async function runPack(cards, pack, { isNew: isNewFn, onCut, onClose, mirror }) {
+    cards = [...cards].sort((a, z) => RAR[a.rarity].rank - RAR[z.rarity].rank);
     const isNew = {};
-    cards.forEach(c => { isNew[c.id] = !state.owned[c.id]; });
+    cards.forEach(c => { isNew[c.id] = isNewFn(c); });
+    const co = mirror ? { mirror: true } : {};
 
     // précharger les photos pendant qu'elle découpe le paquet (évite les saccades au retournement)
     cards.forEach(c => { if (c.img) { const im = new Image(); im.decoding = "async"; im.src = c.img; if (im.decode) im.decode().catch(() => { }); } });
 
     $("#sheet").hidden = true;
     const ov = $("#opening");
-    const pack = packHTML(d, b.name, cards.length);
     // la pile : la première carte à révéler est au-dessus, cartes bien droites
     const stackHTML = cards.map((c, k) => `<div class="sc" data-k="${k}" style="z-index:${100 - k};transform:translateY(${Math.min(k, 3) * 4}px)">
-        <div class="flipper"><div class="face-back"><div class="card-back${RAR[c.rarity].rank >= 3 ? " hint-high" : ""}"><div class="cb-logo"><i>🎄</i>L'Avent</div></div></div>
-        <div class="face-front tiltable">${cardHTML(c)}</div></div></div>`).join("");
+        <div class="flipper"><div class="face-back"><div class="card-back${RAR[c.rarity].rank >= 3 ? " hint-high" : ""}${c.rarity === "supreme" ? " hint-supreme" : ""}${mirror ? " cb-mirror" : ""}"><div class="cb-logo"><i>${mirror ? "💗" : "🎄"}</i>L'Avent</div></div></div>
+        <div class="face-front tiltable">${cardHTML(c, co)}</div></div></div>`).join("");
     ov.innerHTML = `<button class="op-close" aria-label="Fermer">✕</button>
       <div class="op-stage">
         <div class="stack">${stackHTML}</div>
@@ -574,15 +599,13 @@
       <p class="op-hint">Glisse ton doigt le long des pointillés pour ouvrir ✂️</p>`;
     ov.hidden = false;
     document.body.style.overflow = "hidden";
-    $(".op-close", ov).addEventListener("click", () => closeOpening(d));
+    $(".op-close", ov).addEventListener("click", onClose);
 
     const packEl = $(".op-pack", ov), hint = $(".op-hint", ov), stack = $(".stack", ov);
     await sliceOpen(packEl, hint);
 
     // on enregistre tout de suite (si elle ferme en plein milieu, rien n'est perdu)
-    state.opened[bid(d, i)] = Date.now();
-    if (isToday(d)) state.onTime[d] = true;
-    cards.forEach(c => { state.owned[c.id] = (state.owned[c.id] || 0) + 1; });
+    onCut();
     save();
 
     buzz([30, 30, 60]);
@@ -605,9 +628,10 @@
       await tapOn(sc);
       if (rank >= 3) {
         hint.textContent = "";
-        sc.style.setProperty("--charge", rank === 4 ? "rgba(255,122,217,.95)" : rank === 5 ? "rgba(255,59,92,.95)" : "rgba(240,183,64,.95)");
+        sc.style.setProperty("--charge", c.rarity === "chromatique" ? "rgba(255,122,217,.95)" : c.rarity === "supreme" ? "rgba(90,200,255,.95)" : c.rarity === "mythique" ? "rgba(255,59,92,.95)" : "rgba(240,183,64,.95)");
         sc.classList.add("charging"); buzz([40, 40, 40, 40, 40]);
-        await wait(rank >= 4 ? 1400 : 1000);
+        if (c.rarity === "supreme") { hint.textContent = "🐾 … une présence légendaire approche …"; buzz([60, 40, 60, 40, 60, 40, 120]); }
+        await wait(c.rarity === "supreme" ? 1900 : rank >= 4 ? 1400 : 1000);
         sc.classList.remove("charging");
       }
       sc.classList.add("half");
@@ -629,10 +653,10 @@
     // résumé
     $(".op-stage", ov).remove(); hint.remove();
     const sum = el(`<div class="summary"><h2>Ton butin 🎁</h2><div class="summary-grid">${cards.map((c, n) =>
-      `<div style="animation-delay:${n * 90}ms">${cardHTML(c, { mini: true })}${isNew[c.id] ? '<span class="new-badge">NEW</span>' : ""}</div>`).join("")}</div>
+      `<div style="animation-delay:${n * 90}ms">${cardHTML(c, { mini: true, ...co })}${isNew[c.id] ? '<span class="new-badge">NEW</span>' : ""}</div>`).join("")}</div>
       <button class="btn btn-gold">Ajouter à ma collection</button></div>`);
     ov.appendChild(sum);
-    $(".btn", sum).addEventListener("click", () => closeOpening(d));
+    $(".btn", sum).addEventListener("click", onClose);
   }
 
   function closeOpening(d) {
@@ -648,14 +672,16 @@
     const colors = {
       legendaire: ["#f0b740", "#fff3c4", "#ffdd77"],
       chromatique: ["#ff7ad9", "#ffd36a", "#7dffb0", "#6ac8ff", "#c48bff"],
+      supreme: ["#ffd76a", "#5ac8ff", "#fff", "#fff3c4", "#8a7dff"],
       mythique: ["#ff3b5c", "#ffd1dc", "#fff", "#ff8fa3"]
     }[rarity] || ["#fff"];
-    const rays = el(`<div class="rays"></div>`);
+    const rays = el(`<div class="rays${rarity === "supreme" ? " rays-supreme" : ""}"></div>`);
     if (rarity === "chromatique") rays.style.setProperty("--ray", "rgba(255,122,217,.25)");
+    if (rarity === "supreme") { rays.style.setProperty("--ray", "rgba(255,215,106,.28)"); ov.appendChild(el(`<div class="sup-title">🐾 VIC SUPRÊME 🐾</div>`)); setTimeout(() => $$(".sup-title", ov).forEach(x => x.remove()), 2600); }
     if (rarity === "mythique") rays.style.setProperty("--ray", "rgba(255,59,92,.25)");
     ov.insertBefore(rays, ov.firstChild);
     const flash = el(`<div class="flash"></div>`); ov.appendChild(flash); setTimeout(() => flash.remove(), 800);
-    const n = rarity === "legendaire" ? 40 : 70;
+    const n = rarity === "legendaire" ? 40 : rarity === "supreme" ? 90 : 70;
     for (let i = 0; i < n; i++) {
       const p = document.createElement("span"); p.className = "particle";
       const a = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 260;
@@ -663,6 +689,7 @@
       p.style.setProperty("--dy", Math.sin(a) * dist + "px");
       p.style.background = colors[i % colors.length];
       if (rarity === "mythique" && i % 3 === 0) { p.textContent = "❤"; p.style.background = "none"; p.style.color = colors[0]; p.style.fontSize = "16px"; }
+      if (rarity === "supreme" && i % 3 === 0) { p.textContent = "🐾"; p.style.background = "none"; p.style.fontSize = "18px"; }
       p.style.animationDelay = Math.random() * 150 + "ms";
       ov.appendChild(p); setTimeout(() => p.remove(), 1600);
     }
@@ -674,18 +701,30 @@
   function renderCollection() {
     const owned = uniqueOwned(), total = TOTAL();
     $("#coll-count").innerHTML = `${owned} / ${total} cartes<div class="coll-bar"><i style="width:${(owned / total * 100).toFixed(1)}%"></i></div>`;
+    const mirrors = CARDS.filter(c => state.mirror[c.id]);
     $("#rar-summary").innerHTML = Object.entries(RAR).map(([k, r]) => {
       const n = CARDS.filter(c => c.rarity === k && state.owned[c.id]).length;
       return n ? `<span class="rar-chip" style="color:${r.color}">${r.sym} ${r.label} × ${n}</span>` : "";
-    }).join("");
+    }).join("") + (mirrors.length ? `<span class="rar-chip" style="color:#ff7ab8">💗 Miroirs × ${mirrors.length}</span>` : "");
 
     const cats = Object.keys(CATS).filter(k => CARDS.some(c => c.category === k) && (k !== "secret" || state.owned.secret));
+    if (filter === "mirror" && !mirrors.length) filter = "all";
     const chips = $("#chips"); chips.innerHTML = "";
-    [["all", "Tout"], ["owned", "Mes cartes"], ...cats.map(k => [k, CATS[k].icon + " " + CATS[k].label])].forEach(([k, label]) => {
+    [["all", "Tout"], ["owned", "Mes cartes"], ...(mirrors.length ? [["mirror", "💗 Miroirs"]] : []), ...cats.map(k => [k, CATS[k].icon + " " + CATS[k].label])].forEach(([k, label]) => {
       const b = el(`<button class="chip${filter === k ? " active" : ""}">${esc(label)}</button>`);
-      b.addEventListener("click", () => { filter = k; renderCollection(); });
+      b.addEventListener("click", () => { filter = k; renderCollection(); Eggs.onChip(k); });
       chips.appendChild(b);
     });
+
+    if (filter === "mirror") {
+      const g = $("#coll-grid"); g.innerHTML = "";
+      mirrors.forEach(c => {
+        const item = el(`<div class="coll-item">${cardHTML(c, { mini: true, mirror: true })}${state.mirror[c.id] > 1 ? `<span class="count">×${state.mirror[c.id]}</span>` : ""}</div>`);
+        item.addEventListener("click", () => showCard(c.id, false, true));
+        g.appendChild(item);
+      });
+      return;
+    }
 
     let list = CARDS.filter(c => c.category !== "secret" || state.owned[c.id]);
     if (filter === "owned") list = list.filter(c => state.owned[c.id]);
@@ -742,10 +781,11 @@
       if (state.ach[a.id] && !state.achSeen[a.id]) return; // encore emballé
       const done = !!state.ach[a.id];
       const secret = a.hidden && !done;
-      const p = a.prog && !done ? a.prog() : null;
+      let p = a.prog && !done ? a.prog() : null;
+      if (secret && p && !p[0]) p = null;
       const r = rewardOf(a);
       const row = el(`<div class="ach${done ? " done" : ""}"><div class="ic">${secret ? "❔" : a.icon}</div><div class="ach-body">
-        <h3>${secret ? "Succès secret" : esc(a.title)}</h3><p>${secret ? "Continue à ouvrir des boosters…" : esc(a.desc)}</p>
+        <h3>${secret ? "Succès secret" : esc(a.title)}</h3><p>${secret ? esc(a.hint || "Continue à ouvrir des boosters…") : esc(a.desc)}</p>
         ${p ? `<div class="prog">${p[0]} / ${p[1]}</div>` : ""}
         ${r ? (done ? `<div class="ach-reward won">🎟️ ${esc(r.title)} · voir le bon</div>` : `<div class="ach-reward">🎁 Récompense mystère</div>`) : ""}
       </div></div>`);
@@ -753,6 +793,301 @@
       box.appendChild(row);
     });
   }
+
+  /* ---------------- easter eggs ---------------- */
+  const Eggs = (() => {
+    const LIST = {
+      mirror: "Le cœur des heures miroir",
+      fireworks: "Le feu d'artifice de 14h07",
+      storm: "La tempête sous le titre",
+      vic: "Les pattes de Vic",
+      singe: "Le singinou caché",
+      globe: "La boule à neige",
+      night: "La couche-tard",
+      dance: "Personne ne met Pauline dans un coin",
+      queso: "La pluie de queso"
+    };
+    const QUESO = "a00d52243f97dba5c7cd716d8a675cb4e1db62ca6f14c25ebee868bd17ec2bfc";
+    const LOVE = [
+      "Heure miroir = je pense à toi 💭", "Un bisou à récupérer ce soir 😘", "Tu es ma personne préférée 💕",
+      "Je t'aime un peu plus qu'à l'heure miroir d'avant", "Tu as encore attrapé mon cœur… comme d'habitude 😌",
+      "Tu me manques déjà (même si on s'est vus ce matin)"
+    ];
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const pad2 = n => String(n).padStart(2, "0");
+    const dayKey = (t = now()) => t.getFullYear() + "-" + pad2(t.getMonth() + 1) + "-" + pad2(t.getDate());
+    const appOn = () => !$("#app").hidden && !document.hidden;
+    const busy = () => !$("#opening").hidden;
+
+    function found(id) {
+      if (!LIST[id] || state.eggs[id]) return;
+      state.eggs[id] = Date.now(); save();
+      const n = eggCount(), total = Object.keys(LIST).length;
+      setTimeout(() => toast("🥚", "Secret trouvé · " + n + " / " + total, LIST[id]), 1200);
+      checkAchievements();
+    }
+
+    /* --- petits effets plein écran --- */
+    function layer(ms, cls = "") {
+      const l = el(`<div class="fx-layer ${cls}"></div>`);
+      document.body.appendChild(l);
+      setTimeout(() => { l.classList.add("out"); setTimeout(() => l.remove(), 500); }, ms);
+      return l;
+    }
+    function burst(l, x, y, colors, n, { glyph, dist = 150, from = 0, to = Math.PI * 2, size = 8 } = {}) {
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement("span"); p.className = "particle";
+        const a = from + Math.random() * (to - from), d = dist * (.4 + Math.random() * .6);
+        p.style.left = x + "px"; p.style.top = y + "px";
+        p.style.width = p.style.height = size + "px";
+        p.style.setProperty("--dx", Math.cos(a) * d + "px");
+        p.style.setProperty("--dy", Math.sin(a) * d + "px");
+        if (glyph && i % 3 === 0) { p.textContent = glyph; p.style.background = "none"; p.style.color = colors[0]; p.style.fontSize = "18px"; }
+        else p.style.background = colors[i % colors.length];
+        p.style.animationDelay = Math.random() * 120 + "ms";
+        l.appendChild(p); setTimeout(() => p.remove(), 1700);
+      }
+    }
+    function rain(glyphs, n, spread, { min = 2.2, max = 4, size = [22, 40], cls = "" } = {}) {
+      const l = layer(spread + max * 1000, cls);
+      for (let i = 0; i < n; i++) {
+        const s = el(`<span class="drop">${pick(glyphs)}</span>`);
+        s.style.left = Math.random() * 100 + "%";
+        s.style.fontSize = size[0] + Math.random() * (size[1] - size[0]) + "px";
+        s.style.animationDuration = min + Math.random() * (max - min) + "s";
+        s.style.animationDelay = Math.random() * spread + "ms";
+        s.style.setProperty("--dx", (Math.random() * 120 - 60) + "px");
+        s.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+        l.appendChild(s);
+      }
+      return l;
+    }
+    function bigText(l, html, cls = "") { l.appendChild(el(`<div class="fx-text ${cls}">${html}</div>`)); }
+
+    /* --- 💗 le cœur des heures miroir (10h10, 11h11 … 20h20) --- */
+    let heart = null;
+    const mirrorHour = (t = now()) => { const h = t.getHours(); return h >= 10 && h <= 20 && t.getMinutes() === h ? h : 0; };
+    function spawnHeart(forced) {
+      if (heart || $("#app").hidden) return;
+      const t = now(), h = mirrorHour(t) || t.getHours();
+      const btn = el(`<button class="love-heart" aria-label="Attrape le cœur"><span>💗</span></button>`);
+      document.body.appendChild(btn);
+      const ph = Math.random() * 6.28, t0 = performance.now();
+      let raf = 0;
+      const step = ts => {
+        const k = (ts - t0) / 1000;
+        const x = (window.innerWidth - 70) * (.5 + .46 * Math.sin(k * .9 + ph));
+        const y = (window.innerHeight - 70) * (.5 + .4 * Math.sin(k * .61 + ph * 2));
+        btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${(Math.sin(k * 3) * 14).toFixed(1)}deg)`;
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      heart = { btn, h, slot: dayKey(t) + "-" + h, forced, until: Date.now() + 60000, stop() { cancelAnimationFrame(raf); btn.remove(); heart = null; } };
+      btn.addEventListener("click", e => { e.stopPropagation(); catchHeart(); });
+    }
+    function catchHeart() {
+      const { btn, h, slot, forced } = heart;
+      const r = btn.getBoundingClientRect();
+      heart.stop();
+      state.heartSlots[slot] = 1;
+      const l = layer(1600);
+      burst(l, r.left + r.width / 2, r.top + r.height / 2, ["#ff5fa2", "#ffd1e6", "#fff"], 36, { glyph: "❤", dist: 170 });
+      buzz([20, 30, 70]);
+      const hh = pad2(h) + "h" + pad2(h), day = dayKey();
+      if (!COLLECTIBLE.some(c => state.owned[c.id])) { save(); toast("💗", hh, "Ouvre ton premier booster : le prochain cœur t'apportera une surprise"); found("mirror"); return; }
+      if (state.heartDays[day] && !forced) { save(); toast("💗", hh, pick(LOVE)); found("mirror"); return; }
+      state.heartDays[day] = hh; save();
+      setTimeout(() => { closeSheet(); openMirrorBooster(hh); found("mirror"); }, 550);
+    }
+    // 3 cartes déjà obtenues, en version miroir (d'abord celles qu'elle n'a pas encore en miroir)
+    function openMirrorBooster(hh) {
+      const owned = COLLECTIBLE.filter(c => state.owned[c.id]);
+      const shuffled = a => a.map(c => [Math.random(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+      const cards = [...shuffled(owned.filter(c => !state.mirror[c.id])), ...shuffled(owned.filter(c => state.mirror[c.id]))].slice(0, 3);
+      runPack(cards, packHTML(0, "Booster miroir", cards.length, { top: hh, big: "💗", cls: "pack-mirror" }), {
+        mirror: true,
+        isNew: c => !state.mirror[c.id],
+        onCut: () => cards.forEach(c => { state.mirror[c.id] = (state.mirror[c.id] || 0) + 1; }),
+        onClose: () => { closeOpening(null); toast("💗", "Booster miroir", "Tes cartes miroir sont dans la collection"); }
+      });
+    }
+
+    /* --- 🎆 14h07 : feu d'artifice (votre date) --- */
+    let fwDay = "";
+    function fireworks() {
+      const l = layer(4800, "fx-dark");
+      bigText(l, `14 · 07<small>notre date 💕</small>`, "fx-date");
+      const cols = [["#ff3b5c", "#fff", "#ffd1dc"], ["#4f7bff", "#fff", "#b9d0ff"], ["#f0b740", "#fff3c4", "#fff"], ["#ff7ad9", "#ffd1e6", "#fff"]];
+      for (let i = 0; i < 9; i++) setTimeout(() => {
+        burst(l, window.innerWidth * (.15 + Math.random() * .7), window.innerHeight * (.12 + Math.random() * .4), pick(cols), 34, { glyph: i % 3 ? "" : "❤", dist: 130 + Math.random() * 60, size: 6 });
+        buzz(15);
+      }, 250 + i * 380);
+      found("fireworks");
+    }
+
+    /* --- ❄️ 7 appuis sur le titre : tempête de neige + chocolat qui déborde --- */
+    let titleTaps = [];
+    function storm() {
+      rain(["❄", "❅", "•", "❆"], 150, 2600, { min: 1.4, max: 2.8, size: [10, 30], cls: "fx-white" });
+      const l = layer(4200);
+      const mug = el(`<div class="fx-mug">☕</div>`); l.appendChild(mug);
+      setTimeout(() => {
+        const r = mug.getBoundingClientRect();
+        for (let k = 0; k < 4; k++) setTimeout(() => burst(l, r.left + r.width * .45, r.top + r.height * .25, ["#6b3a1f", "#8a4b26", "#f3e1c4", "#fff"], 22, { dist: 140, from: -Math.PI * .95, to: -Math.PI * .05, size: 11 }), k * 260);
+        bigText(l, "Ça déborde ! ☃️", "fx-low");
+      }, 900);
+      buzz([40, 60, 40]);
+      found("storm");
+    }
+
+    /* --- 🐾 appui long sur une carte de Vic --- */
+    function paws() {
+      const l = layer(3600);
+      const w = window.innerWidth, h = window.innerHeight;
+      for (let i = 0; i < 9; i++) {
+        const p = el(`<span class="fx-paw">🐾</span>`);
+        p.style.left = (w * .08 + (w * .8) * i / 8 + (i % 2 ? 18 : -18)) + "px";
+        p.style.top = (h * .82 - (h * .6) * i / 8) + "px";
+        p.style.animationDelay = i * 170 + "ms";
+        l.appendChild(p);
+      }
+      l.appendChild(el(`<span class="fx-dog">🐕</span>`));
+      bigText(l, "Ouaf ! 🐶");
+      buzz([30, 80, 30]);
+      found("vic");
+    }
+
+    /* --- 🐒 5 appuis sur le filtre Singinou --- */
+    let chipTaps = [];
+    function singe() {
+      const l = layer(3800);
+      l.appendChild(el(`<div class="fx-monkey"><span class="bubble">Ouh ouh ah ah ! 🍌</span>🐒</div>`));
+      buzz([20, 40, 20, 40]);
+      found("singe");
+    }
+
+    /* --- 🔮 secouer le téléphone : boule à neige --- */
+    const ori = { b: 60, g: 0, at: 0 };
+    let globeOn = false;
+    function globe() {
+      if (globeOn) return; globeOn = true;
+      const l = layer(9000, "fx-globe");
+      const W = window.innerWidth, H = window.innerHeight;
+      const fl = Array.from({ length: 70 }, () => {
+        const s = el(`<span class="g-flake">${Math.random() < .3 ? "❄" : "•"}</span>`);
+        s.style.fontSize = 8 + Math.random() * 14 + "px";
+        l.appendChild(s);
+        return { s, x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * 18, vy: (Math.random() - .5) * 18, m: .4 + Math.random() * .6 };
+      });
+      bigText(l, "❄ Boule à neige ❄<small>incline ton téléphone</small>", "fx-low");
+      const t0 = performance.now();
+      const step = ts => {
+        const live = Date.now() - ori.at < 1500;
+        const gx = live ? clamp((ori.g || 0) / 45, -1, 1) : 0, gy = live ? clamp((ori.b ?? 60) / 60, -1, 1) : .6;
+        for (const f of fl) {
+          f.vx = (f.vx + gx * .12 * f.m) * .97; f.vy = (f.vy + gy * .12 * f.m) * .97;
+          f.x += f.vx; f.y += f.vy;
+          if (f.x < 0 || f.x > W) { f.vx *= -.6; f.x = clamp(f.x, 0, W); }
+          if (f.y < 0 || f.y > H) { f.vy *= -.4; f.y = clamp(f.y, 0, H); }
+          f.s.style.transform = `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0)`;
+        }
+        if (ts - t0 < 9000 && l.isConnected) requestAnimationFrame(step); else globeOn = false;
+      };
+      requestAnimationFrame(step);
+      found("globe");
+    }
+    let shakes = [];
+    window.addEventListener("devicemotion", e => {
+      if (!appOn() || busy() || globeOn) return;
+      const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
+      let m;
+      if (a) m = Math.hypot(a.x, a.y, a.z);
+      else { const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; m = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81); }
+      if (m < 16) return;
+      const t = Date.now();
+      if (shakes.length && t - shakes[shakes.length - 1] < 120) return;
+      shakes = shakes.filter(x => t - x < 1500); shakes.push(t);
+      if (shakes.length >= 3) { shakes = []; globe(); }
+    });
+
+    /* --- 💃 Dirty Dancing : tourner le téléphone sur le côté --- */
+    let danceWrap = null, sideSince = 0, danced = 0;
+    function dance() {
+      if (!danceWrap || !danceWrap.isConnected || Date.now() - danced < 5000) return;
+      danced = Date.now();
+      const card = $(".card", danceWrap);
+      card.classList.remove("dancing"); void card.offsetWidth; card.classList.add("dancing");
+      const l = rain(["🎶", "🎵", "💃", "✨"], 26, 1800, { min: 2.5, max: 4, size: [20, 34] });
+      bigText(l, "Personne ne met Pauline dans un coin 💃", "fx-low");
+      buzz([30, 30, 30, 30, 30, 30]);
+      found("dance");
+    }
+    window.addEventListener("deviceorientation", e => {
+      if (e.beta == null) return;
+      ori.b = e.beta; ori.g = e.gamma || 0; ori.at = Date.now();
+      if (!danceWrap || !danceWrap.isConnected) { sideSince = 0; return; }
+      if (Math.abs(ori.g) > 55) { if (!sideSince) sideSince = Date.now(); else if (Date.now() - sideSince > 350) { sideSince = 0; dance(); } }
+      else sideSince = 0;
+    });
+    try { screen.orientation.addEventListener("change", () => { if (/landscape/.test(screen.orientation.type)) dance(); }); } catch (e) { }
+
+    /* --- 🌙 ouvrir l'appli entre minuit et 5h --- */
+    function night(forced) {
+      const t = now();
+      if (!forced && t.getHours() >= 5) return;
+      document.body.classList.add("night");
+      openSheet(`<div class="night-box"><div class="night-moon">🌙</div>
+        <h2 class="day-title">Il est ${t.getHours()}h${pad2(t.getMinutes())}…</h2>
+        <p class="day-sub">Tu devrais dormir, chaton 😴<br>Mais bon… un petit tour avant de dormir, c'est permis.</p>
+        <div class="v-actions"><button class="btn btn-gold" id="night-ok">Encore 5 minutes 🙈</button></div></div>`);
+      $("#night-ok").addEventListener("click", closeSheet);
+      found("night");
+    }
+
+    /* --- 🧀 taper « queso » à l'entrée --- */
+    function queso() { rain(["🧀"], 45, 1500, { min: 2, max: 3.6, size: [26, 46] }); buzz([20, 20, 20]); }
+
+    // titre : 7 appuis rapides
+    $(".brand").addEventListener("click", () => {
+      const t = Date.now();
+      titleTaps = titleTaps.filter(x => t - x < 3000); titleTaps.push(t);
+      if (titleTaps.length >= 7) { titleTaps = []; storm(); }
+    });
+
+    function onChip(k) {
+      if (k !== "singinou") { chipTaps = []; return; }
+      const t = Date.now();
+      chipTaps = chipTaps.filter(x => t - x < 3500); chipTaps.push(t);
+      if (chipTaps.length >= 5) { chipTaps = []; singe(); }
+    }
+
+    function onCard(c, wrap) {
+      danceWrap = c.id === "dirty-dancing" || /dirty dancing/i.test(c.title) ? wrap : null;
+      if (c.category !== "vic") return;
+      let timer = 0, sx = 0, sy = 0;
+      const cancel = () => { clearTimeout(timer); timer = 0; };
+      wrap.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; cancel(); timer = setTimeout(() => { timer = 0; paws(); }, 750); });
+      wrap.addEventListener("pointermove", e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) cancel(); });
+      wrap.addEventListener("pointerup", cancel);
+      wrap.addEventListener("pointercancel", cancel);
+      wrap.addEventListener("contextmenu", e => e.preventDefault());
+    }
+
+    function onStart() { if (now().getHours() < 5) setTimeout(() => night(), 400); }
+
+    function tick() {
+      if (heart) {
+        if (heart.forced ? Date.now() > heart.until : !mirrorHour()) heart.stop();
+        return;
+      }
+      if (!appOn()) return;
+      const t = now(), h = mirrorHour(t);
+      if (h && !busy() && !state.heartSlots[dayKey(t) + "-" + h]) spawnHeart(false);
+      if (t.getHours() === 14 && t.getMinutes() === 7 && fwDay !== dayKey(t) && !busy()) { fwDay = dayKey(t); fireworks(); }
+    }
+
+    return { QUESO, LIST, found, tick, onStart, onChip, onCard, spawnHeart, fireworks, storm, paws, singe, globe, dance, night, queso };
+  })();
 
   /* ---------------- accès ---------------- */
   let started = false;
@@ -766,14 +1101,18 @@
     $("#hugo-pill").hidden = PROFILE !== "hugo";
     currentView = "calendar"; setView("calendar");
     updateInstall();
+    Eggs.onStart();
     if (started) return;
     started = true;
     if (TEST) {
-      const bar = el(`<div class="test-bar"><button id="t-reset">↺ reset (test)</button></div>`);
+      const bar = el(`<div class="test-bar"><button id="t-heart">💗</button><button id="t-reset">↺ reset (test)</button></div>`);
       document.body.appendChild(bar);
       $("#t-reset").addEventListener("click", () => { state = fresh(); save(); render(); });
+      $("#t-heart").addEventListener("click", () => Eggs.spawnHeart(true));
+      window.EGG = Eggs;
     }
     setInterval(() => { if (!$("#app").hidden && currentView === "calendar" && $("#sheet").hidden && $("#opening").hidden) renderCalendar(); }, 60000);
+    setInterval(Eggs.tick, 3000);
   }
 
   /* mode Hugo : progression séparée */
@@ -784,9 +1123,21 @@
         <button class="btn btn-ghost" id="h-reset">↺ Remettre ma progression à zéro</button>
         <button class="btn btn-ghost" id="h-out">🔒 Se déconnecter</button>
       </div>
+      <div class="section-label">🥚 Tester les easter eggs</div>
+      <div class="v-row">
+        <button class="btn btn-ghost small" data-egg="heart">💗 Cœur miroir</button>
+        <button class="btn btn-ghost small" data-egg="fireworks">🎆 14h07</button>
+        <button class="btn btn-ghost small" data-egg="night">🌙 Mode nuit</button>
+        <button class="btn btn-ghost small" data-egg="globe">🔮 Boule à neige</button>
+      </div>
       <p class="tilt-tip">Pour modifier les cartes : ouvre l'admin sur ton PC.</p>`);
     $("#h-reset").addEventListener("click", () => { if (!confirm("Remettre ta progression (Hugo) à zéro ?")) return; state = fresh(); save(); closeSheet(); toast("↺", "Mode Hugo", "Progression remise à zéro"); });
     $("#h-out").addEventListener("click", () => { closeSheet(); lock(); });
+    $$("[data-egg]", $("#sheet-body")).forEach(b => b.addEventListener("click", () => {
+      closeSheet();
+      const k = b.dataset.egg;
+      setTimeout(() => { if (k === "heart") Eggs.spawnHeart(true); else if (k === "night") Eggs.night(true); else Eggs[k](); }, 300);
+    }));
   });
 
   /* ---------------- installation sur l'écran d'accueil ---------------- */
@@ -809,8 +1160,11 @@
       </ol>
       <p class="tilt-tip">L'icône 🎁 apparaîtra à côté de tes autres applis.</p>`);
   }));
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+  // hors-ligne uniquement sur le site en ligne (sur l'ordinateur, ça servirait d'anciennes copies)
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => { });
+  } else if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { });
   }
 
   /* ---------------- accès : une question à chaque ouverture ---------------- */
@@ -854,6 +1208,7 @@
       return start("hugo");
     }
     if (G.hugoHash && h === G.hugoHash) return start("hugo");
+    if (h === Eggs.QUESO) { Eggs.queso(); start("pauline"); Eggs.found("queso"); return; }
     const q = QUESTIONS[qIndex];
     if ((q && q.h.includes(h)) || (G.masterHash && h === G.masterHash)) return start("pauline");
     fail();

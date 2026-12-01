@@ -150,6 +150,11 @@ window.CONFIG = {
    "icon": "💕",
    "title": "Un grand cadeau surprise",
    "text": "Tu as tout collectionné : la plus belle récompense t'attend."
+  },
+  "eggs": {
+   "icon": "🍫",
+   "title": "Un goûter surprise",
+   "text": "Crêpes, chocolat chaud ou gaufres : préparé par moi, servi quand tu veux."
   }
  },
  "allowTest": false,
@@ -405,7 +410,7 @@ window.CARDS = [
   "category": "elle",
   "rarity": "commune",
   "date": "29/03/2025",
-  "place": "Le couloir",
+  "place": "Chambre popo",
   "img": "photos/p20.jpg",
   "anecdote": "Photo prise par quelqu'un de beaucoup plus grand.",
   "stats": [
