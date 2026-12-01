@@ -4,11 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1d110c">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="robots" content="noindex, nofollow">
+  <!-- application sur l'écran d'accueil -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="L'Avent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
   <title>L'Avent de Pauline</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
@@ -17,17 +22,19 @@
 <body>
   <div id="snow" aria-hidden="true"></div>
 
-  <!-- Écran d'accès -->
+  <!-- Écran d'accès (à chaque ouverture) -->
   <section id="gate" class="gate" hidden>
     <div class="gate-box">
       <div class="gate-icon">🎁</div>
       <h1 class="gate-title"></h1>
       <p class="gate-q"></p>
-      <form id="gate-form">
-        <input id="gate-input" type="text" autocomplete="off" autocapitalize="off" placeholder="Ta réponse…">
+      <form id="gate-form" autocomplete="off">
+        <input id="gate-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ta réponse…">
         <button class="btn btn-primary" type="submit">Entrer</button>
       </form>
       <p class="gate-err" hidden>Hmm… ce n'est pas ça 😏</p>
+      <button class="gate-other" id="gate-other" type="button">↻ Une autre question</button>
+      <button class="btn btn-ghost install-btn" type="button" hidden>📲 Installer sur l'écran d'accueil</button>
     </div>
   </section>
 
@@ -37,7 +44,11 @@
         <h1 class="brand"></h1>
         <p class="sub"></p>
       </div>
-      <div class="progress-pill" id="progress-pill"></div>
+      <div class="top-right">
+        <div class="progress-pill" id="progress-pill"></div>
+        <button class="pill-btn install-btn" type="button" hidden>📲 Installer</button>
+        <button class="pill-btn hugo-pill" id="hugo-pill" type="button" hidden>🎅 Mode Hugo</button>
+      </div>
     </header>
 
     <main>
@@ -66,7 +77,7 @@
     </nav>
   </div>
 
-  <!-- Fenêtre (jour, carte, lettre) -->
+  <!-- Fenêtre (jour, carte, lettre, bons) -->
   <div id="sheet" class="sheet" hidden>
     <div class="sheet-backdrop" data-close></div>
     <div class="sheet-panel">
@@ -81,6 +92,8 @@
   <div id="toasts" class="toasts"></div>
 
   <script src="data/cards.js"></script>
+  <script src="auth.js"></script>
+  <script src="render.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,40 +1,45 @@
 (() => {
   "use strict";
   const C = window.CONFIG, CATS = window.CATEGORIES, DAYS = window.DAYS;
+  const { RAR, esc, cardHTML: renderCard } = window.CardRender;
   const CARDS = window.CARDS.map((c, i) => ({ ...c, num: c.num || i + 1 }));
   const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
   const COLLECTIBLE = CARDS.filter(c => c.category !== "secret");
-  const RAR = {
-    commune:     { label: "Commune", rank: 0, color: "var(--r-commune)" },
-    rare:        { label: "Rare", rank: 1, color: "var(--r-rare)" },
-    epique:      { label: "Épique", rank: 2, color: "var(--r-epique)" },
-    legendaire:  { label: "Légendaire", rank: 3, color: "var(--r-legendaire)" },
-    chromatique: { label: "Légendaire chromatique", rank: 4, color: "var(--r-chromatique)" },
-    mythique:    { label: "Mythique", rank: 5, color: "var(--r-mythique)" }
-  };
   const MONTH_DAY = d => (d === 1 ? "1er" : d) + " décembre";
   const params = new URLSearchParams(location.search);
   const TEST = C.allowTest !== false && params.has("test");
-  // Totaux de la collection complète (fixés par le script de publication,
-  // pour que la collection ne soit pas "complète" avant le 24)
+  // Totaux de la collection complète (fixés par le script de publication)
   const TOTAL = () => C.totalCards || COLLECTIBLE.length;
   const CAT_TOTAL = cat => (C.catTotals && C.catTotals[cat]) || COLLECTIBLE.filter(c => c.category === cat).length;
 
   /* ---------------- utilitaires ---------------- */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const bid = (d, i) => "d" + d + "-b" + i;
+  const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } };
+  const cardHTML = (c, o = {}) => renderCard(c, { total: TOTAL(), ...o });
 
-  /* ---------------- sauvegarde ---------------- */
-  const KEY = "avent-" + C.year + (TEST ? "-test" : "");
-  const fresh = () => ({ auth: false, opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {} });
-  let state;
-  try { state = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { state = fresh(); }
+  /* ---------------- sauvegarde (un profil = une progression) ---------------- */
+  const BASE_KEY = "avent-" + C.year;
+  const SESSION_KEY = "avent-session";
+  if (params.has("reset")) {
+    if (confirm("Réinitialiser toute la progression sur cet appareil ?")) {
+      try { ["", "-test", "-hugo"].forEach(s => localStorage.removeItem(BASE_KEY + s)); sessionStorage.removeItem(SESSION_KEY); } catch (e) { }
+    }
+    location.replace(location.pathname + (TEST ? "?test" : ""));
+    return;
+  }
+  const fresh = () => ({ opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {}, used: {}, claims: {} });
+  let PROFILE = "pauline", KEY = BASE_KEY, state = fresh();
+  function setProfile(p) {
+    PROFILE = p;
+    KEY = BASE_KEY + (TEST ? "-test" : p === "hugo" ? "-hugo" : "");
+    try { state = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { state = fresh(); }
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { } };
 
   /* ---------------- dates ---------------- */
@@ -67,8 +72,10 @@
     { id: "films", icon: "🎬", title: "Soirée plaid", desc: "Obtenir toutes les cartes Films & séries", check: () => catComplete("films"), prog: () => catProg("films") },
     { id: "quiz", icon: "🧠", title: "Je te connais par cœur", desc: "Réussir 5 quiz du premier coup", check: () => Object.keys(state.quizFirst).length >= 5, prog: () => [Math.min(Object.keys(state.quizFirst).length, 5), 5] },
     { id: "ontime", icon: "⏰", title: "Fidèle au poste", desc: "Ouvrir ta case le jour même 7 fois", check: () => Object.keys(state.onTime).length >= 7, prog: () => [Math.min(Object.keys(state.onTime).length, 7), 7] },
-    { id: "all", icon: "👑", title: "Collection complète", desc: "Obtenir toutes les cartes… une surprise t'attend", check: () => uniqueOwned() >= TOTAL(), prog: () => [uniqueOwned(), TOTAL()], reward: "secret" }
+    { id: "all", icon: "👑", title: "Collection complète", desc: "Obtenir toutes les cartes… une surprise t'attend", check: () => uniqueOwned() >= TOTAL(), prog: () => [uniqueOwned(), TOTAL()], card: "secret" }
   ];
+  const REWARDS = C.rewards || {};
+  const rewardOf = a => REWARDS[a.id] && REWARDS[a.id].title ? REWARDS[a.id] : null;
 
   function checkAchievements() {
     const unlocked = [];
@@ -76,14 +83,143 @@
       if (!state.ach[a.id] && a.check()) {
         state.ach[a.id] = Date.now();
         unlocked.push(a);
-        if (a.reward && BY_ID[a.reward]) state.owned[a.reward] = (state.owned[a.reward] || 0) + 1;
+        if (a.card && BY_ID[a.card]) state.owned[a.card] = (state.owned[a.card] || 0) + 1;
       }
     }
-    if (unlocked.length) save();
-    unlocked.forEach((a, i) => setTimeout(() => {
-      toast(a.icon, "Succès débloqué", a.title);
-      if (a.reward) setTimeout(() => showCard(a.reward, true), 1200);
-    }, i * 900));
+    if (!unlocked.length) return;
+    save();
+    unlocked.forEach((a, i) => setTimeout(() => toast(a.icon, "Succès débloqué", a.title), i * 900));
+    const withReward = unlocked.filter(rewardOf);
+    const cardReward = unlocked.find(a => a.card && BY_ID[a.card]);
+    setTimeout(() => {
+      if (withReward.length) showVouchers(withReward, true, cardReward ? () => showCard(cardReward.card, true) : null);
+      else if (cardReward) showCard(cardReward.card, true);
+    }, 1000 + unlocked.length * 500);
+  }
+
+  /* ---------------- bons cadeaux ---------------- */
+  const HIS = () => C.hisName || "ton chéri";
+  const isDesktop = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const claimOf = id => state.claims && state.claims[id];
+  function whenText(c) {
+    if (!c || !c.date) return "";
+    const d = new Date(c.date + "T12:00");
+    const s = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    return s + (c.time ? " à " + c.time.replace(":", "h") : "");
+  }
+  function voucherHTML(a) {
+    const r = rewardOf(a); if (!r) return "";
+    const used = state.used && state.used[a.id];
+    const c = claimOf(a.id);
+    let act = "";
+    if (used) act = `<button class="v-link" data-v="unuse" data-id="${a.id}">↺ Pas encore utilisé</button>`;
+    else if (!c) act = `<button class="btn btn-primary v-claim" data-v="claim" data-id="${a.id}">🎁 Récupérer</button>`;
+    else if (!c.date) act = `<div class="v-when">✓ Récupéré</div><button class="btn btn-gold" data-v="date" data-id="${a.id}">📅 Choisir la date</button>`;
+    else act = `<div class="v-when">📅 Prévu ${esc(whenText(c))}</div>
+      <div class="v-row"><button class="btn btn-ghost small" data-v="date" data-id="${a.id}">Changer</button><button class="btn btn-ghost small" data-v="share" data-id="${a.id}">💌 Prévenir ${esc(HIS())}</button><button class="btn btn-ghost small" data-v="use" data-id="${a.id}">✓ Utilisé</button></div>`;
+    return `<div class="voucher${used ? " used" : ""}" data-ach="${a.id}">
+      <div class="v-top">BON POUR</div>
+      <div class="v-icon">${esc(r.icon || "🎁")}</div>
+      <div class="v-title">${esc(r.title)}</div>
+      ${r.text ? `<div class="v-text">${esc(r.text)}</div>` : ""}
+      <div class="v-act">${act}</div>
+      <div class="v-foot"><span>Succès : ${esc(a.title)}</span><span>Valable pour toujours · ${esc(C.hisName || "")} 💌</span></div>
+      ${used ? `<div class="v-stamp">UTILISÉ</div>` : ""}
+    </div>`;
+  }
+  function showVouchers(list, isNew, after) {
+    const again = () => showVouchers(list, isNew, after);
+    openSheet(`<h2 class="day-title">🎟️ ${isNew ? (list.length > 1 ? "Tu as gagné des bons !" : "Tu as gagné un bon !") : "Ton bon"}</h2>
+      <p class="day-sub">${isNew ? "Récupère-le maintenant ou plus tard : tous tes bons sont dans l'onglet Succès 😉" : "Récupère ton bon et choisis quand l'utiliser."}</p>
+      <div class="vouchers">${list.map(voucherHTML).join("")}</div>
+      <div class="v-actions"><button class="btn btn-gold" id="v-ok">${after ? "Et ce n'est pas tout… →" : isNew ? "Super !" : "Fermer"}</button></div>`);
+    $("#v-ok").addEventListener("click", () => { if (after) after(); else closeSheet(); });
+    $$("[data-v]", $("#sheet-body")).forEach(btn => {
+      const a = ACH.find(x => x.id === btn.dataset.id); if (!a) return;
+      const r = rewardOf(a);
+      const act = btn.dataset.v;
+      if (act === "claim" && r.prank && isDesktop()) runaway(btn);
+      btn.addEventListener("click", () => {
+        if (act === "claim") {
+          const go = () => { state.claims[a.id] = { at: Date.now() }; save(); buzz([30, 30, 80]); pickDate(a, again); };
+          if (r.prank && !isDesktop()) prankTaps(btn, go); else go();
+        }
+        if (act === "date") pickDate(a, again);
+        if (act === "share") shareClaim(a);
+        if (act === "use") { state.used[a.id] = Date.now(); save(); again(); }
+        if (act === "unuse") { delete state.used[a.id]; save(); again(); }
+      });
+    });
+  }
+
+  // 😈 sur ordi : le bouton s'enfuit deux fois quand la souris approche
+  function runaway(btn) {
+    let dodges = 0, last = 0, pos = { x: 0, y: 0 };
+    const onMove = e => {
+      if (!btn.isConnected) { document.removeEventListener("mousemove", onMove); return; }
+      if (dodges >= 2) return;
+      const b = btn.getBoundingClientRect();
+      const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      if (Math.hypot(e.clientX - cx, e.clientY - cy) > Math.max(b.width * .75, 70) || Date.now() - last < 350) return;
+      last = Date.now(); dodges++;
+      const v = btn.closest(".voucher").getBoundingClientRect();
+      const maxX = v.width / 2 - b.width / 2 - 16;
+      let dir = e.clientX < cx ? 1 : -1;
+      let nx = pos.x + dir * (110 + Math.random() * 50);
+      if (Math.abs(nx) > maxX) nx = pos.x - dir * (110 + Math.random() * 50);
+      pos = { x: clamp(nx, -maxX, maxX), y: clamp(pos.y + (Math.random() < .5 ? -1 : 1) * (14 + Math.random() * 20), -30, 20) };
+      btn.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${dir * 4}deg)`;
+      btn.textContent = dodges === 1 ? "🎁 Récupérer 😏" : "🎁 Bon… d'accord 🙄";
+      if (dodges === 2) setTimeout(() => { btn.style.transform = `translate(${pos.x}px, ${pos.y}px)`; }, 300);
+    };
+    document.addEventListener("mousemove", onMove);
+  }
+
+  // 😈 sur téléphone : "T'es sûre ?" → "Vraiment ?" → "Bon allez…" → récupéré
+  function prankTaps(btn, done) {
+    const steps = ["T'es sûre ? 🤨", "Vraiment ? 😳", "Bon allez… 🙄"];
+    const i = +(btn.dataset.step || 0);
+    if (i >= steps.length) return;
+    btn.textContent = steps[i];
+    btn.dataset.step = i + 1;
+    btn.animate([{ transform: "scale(1)" }, { transform: "scale(1.08) rotate(-2deg)" }, { transform: "scale(1)" }], { duration: 300 });
+    buzz(20);
+    if (i === steps.length - 1) { btn.disabled = true; setTimeout(done, 1200); }
+  }
+
+  function pickDate(a, back) {
+    const r = rewardOf(a), c = claimOf(a.id) || {};
+    const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
+    openSheet(`<h2 class="day-title">🎉 Bon récupéré !</h2>
+      <p class="day-sub">Quand veux-tu l'utiliser ?</p>
+      <div class="v-mini"><span>${esc(r.icon || "🎁")}</span><b>${esc(r.title)}</b></div>
+      <div class="date-form">
+        <label><span>📅 Date</span><input type="date" id="cl-date" min="${iso(today)}" value="${esc(c.date || "")}"></label>
+        <label><span>🕗 Heure <small>(optionnel)</small></span><input type="time" id="cl-time" value="${esc(c.time || "")}"></label>
+      </div>
+      <div class="v-actions"><button class="btn btn-ghost" id="cl-later">Choisir plus tard</button><button class="btn btn-gold" id="cl-ok">Valider</button></div>`);
+    $("#cl-later").addEventListener("click", back);
+    $("#cl-ok").addEventListener("click", () => {
+      const date = $("#cl-date").value, time = $("#cl-time").value;
+      if (!date) { $("#cl-date").animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 250 }); toast("📅", "Oups", "Choisis une date (ou « plus tard »)"); return; }
+      state.claims[a.id] = { ...(state.claims[a.id] || { at: Date.now() }), date, time };
+      save();
+      openSheet(`<h2 class="day-title">C'est noté ! 💕</h2>
+        <div class="v-mini"><span>${esc(r.icon || "🎁")}</span><b>${esc(r.title)}</b></div>
+        <p class="day-sub" style="font-size:17px;margin-top:14px">📅 ${esc(whenText(state.claims[a.id]))}</p>
+        <div class="v-actions"><button class="btn btn-primary" id="cl-share">💌 Prévenir ${esc(HIS())}</button><button class="btn btn-ghost" id="cl-back">Mes bons</button></div>`);
+      $("#cl-share").addEventListener("click", () => shareClaim(a));
+      $("#cl-back").addEventListener("click", back);
+    });
+  }
+
+  async function shareClaim(a) {
+    const r = rewardOf(a), c = claimOf(a.id);
+    const text = `🎟️ J'utilise mon bon « ${r.title} »${c && c.date ? " le " + whenText(c) : ""} ! Prépare-toi 😘`;
+    try {
+      if (navigator.share) { await navigator.share({ text }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
 
   function toast(icon, small, text) {
@@ -92,31 +228,21 @@
     setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 450); }, 3400);
   }
 
-  /* ---------------- rendu d'une carte ---------------- */
-  function cardHTML(c, { mini = false } = {}) {
-    const cat = CATS[c.category] || { label: c.category, icon: "" };
-    const art = c.img
-      ? `<img src="${esc(c.img)}" alt="" loading="lazy" draggable="false">`
-      : `<div class="c-emoji">${esc(c.emoji || "🎁")}</div>`;
-    const stats = (c.stats || []).slice(0, 3).map(([k, v]) =>
-      `<div class="c-stat"><span>${esc(k)}</span><span class="bar"><i style="width:${clamp(+v, 0, 100)}%"></i></span><b>${esc(v)}</b></div>`).join("");
-    const type = [cat.icon + " " + cat.label, c.place].filter(Boolean).map(esc).join(" · ");
-    return `<div class="card r-${c.rarity}${mini ? " mini" : ""}" data-id="${esc(c.id)}">
-      <div class="card-frame">
-        <div class="c-top"><span class="c-title">${esc(c.title)}</span><span class="c-gem"></span></div>
-        <div class="c-art">${art}</div>
-        <div class="c-type">${type}</div>
-        <div class="c-stats">${stats}</div>
-        <div class="c-foot"><span>${esc(c.date || "")}</span><span>#${String(c.num).padStart(3, "0")}</span></div>
-      </div>
-      <div class="shine"></div><div class="glare"></div>
-    </div>`;
-  }
-  const unknownHTML = c => `<div class="card unknown"><div class="card-frame"><span class="q">?</span></div><div class="unum">#${String(c.num).padStart(3, "0")}</div></div>`;
+  const unknownHTML = c => `<div class="card unknown"><div class="card-in"><div class="card-frame"><span class="q">?</span></div><div class="unum">#${String(c.num).padStart(3, "0")}</div></div></div>`;
 
-  const packHTML = (title, sub) => `<div class="pack-wrap"><div class="pack">
-      <div class="pack-top"></div><div class="ribbon-v"></div><div class="ribbon-h"></div><div class="bow">🎀</div>
-      <div class="pack-title">${esc(title)}</div><div class="pack-sub">${esc(sub)}</div></div></div>`;
+  function packHTML(d, name, count) {
+    const flakes = [[8, 30], [84, 26], [14, 70], [80, 66], [50, 84], [26, 44], [72, 46]]
+      .map(([x, y], i) => `<i style="left:${x}%;top:${y}%">${i % 2 ? "❄" : "✦"}</i>`).join("");
+    return `<div class="pack-wrap"><div class="pack"><div class="pack-skin">
+        <div class="pack-edge l"></div><div class="pack-edge r"></div>
+        <div class="pack-snow">${flakes}</div>
+        <div class="pack-logo"><small>L'AVENT DE</small><b>${esc(C.herName)}</b></div>
+        <div class="pack-emblem"><div><span>JOUR</span><b>${d}</b></div></div>
+        <div class="pack-name">${esc(name)}</div>
+        <div class="pack-count">${count} CARTES</div>
+        <div class="pack-tear"></div>
+      </div></div></div>`;
+  }
 
   /* ---------------- holo : inclinaison ---------------- */
   let tilt = { x: 0, y: 0 }, tiltRaf = 0, gyro = false;
@@ -229,12 +355,12 @@
     if (day.quiz && !state.quiz[d]) {
       html += `<p class="day-sub">Réponds à la question pour débloquer tes boosters.</p>
         <div class="quiz"><div class="quiz-label">❓ Quiz du jour</div><div class="quiz-q">${esc(day.quiz.question)}</div>
-        <div class="quiz-opts">${day.quiz.options.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join("")}</div>
+        <div class="quiz-opts">${day.quiz.options.map((o, i) => o ? `<button data-i="${i}">${esc(o)}</button>` : "").join("")}</div>
         <p class="quiz-msg"></p></div>`;
       openSheet(html);
       $$(".quiz-opts button").forEach(b => b.addEventListener("click", () => {
         const i = +b.dataset.i;
-        if (i === day.quiz.answer) {
+        if (i === +day.quiz.answer) {
           b.classList.add("right");
           state.quiz[d] = true;
           if (!state.quizMiss[d]) state.quizFirst[d] = true;
@@ -252,8 +378,8 @@
     }
     const total = day.boosters.length;
     html += `<p class="day-sub">${total > 1 ? total + " boosters t'attendent aujourd'hui" : "Un booster t'attend aujourd'hui"} 🎄</p>
-      <div class="boosters">${day.boosters.map((b, i) => `<button class="booster-btn${state.opened[bid(d, i)] ? " opened" : ""}" data-i="${i}">${packHTML("Jour " + d, b.cards.length + " cartes")}<span class="lbl">${esc(b.name)}</span></button>`).join("")}</div>`;
-    const got = day.boosters.flatMap((b, i) => state.opened[bid(d, i)] ? b.cards : []);
+      <div class="boosters">${day.boosters.map((b, i) => `<button class="booster-btn${state.opened[bid(d, i)] ? " opened" : ""}" data-i="${i}">${packHTML(d, b.name, b.cards.length)}<span class="lbl">${esc(b.name)}</span></button>`).join("")}</div>`;
+    const got = day.boosters.flatMap((b, i) => state.opened[bid(d, i)] ? b.cards : []).filter(id => BY_ID[id]);
     if (got.length) html += `<div class="section-label">Cartes de ce jour</div><div class="day-cards">${got.map(id => `<div class="coll-item" data-card="${esc(id)}">${cardHTML(BY_ID[id], { mini: true })}</div>`).join("")}</div>`;
     if (day.letter && dayDone(d)) html += `<button class="btn btn-gold letter-btn" id="letter-btn">💌 Lire la lettre</button>`;
     openSheet(html);
@@ -288,24 +414,112 @@
   }
 
   /* ---------------- ouverture d'un booster ---------------- */
+  // attend un "tap" (appui sans glisser) sur un élément
+  const tapOn = node => new Promise(res => {
+    let sx = 0, sy = 0;
+    const down = e => { sx = e.clientX; sy = e.clientY; };
+    const up = e => {
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) < 12) { node.removeEventListener("pointerdown", down); node.removeEventListener("pointerup", up); res(); }
+    };
+    node.addEventListener("pointerdown", down);
+    node.addEventListener("pointerup", up);
+  });
+
+  // glisser la carte pour la faire partir (ou simple tap)
+  const swipeAway = node => new Promise(res => {
+    let sx = 0, dx = 0, dragging = false;
+    const down = e => { dragging = true; sx = e.clientX; dx = 0; node.classList.add("dragging"); try { node.setPointerCapture(e.pointerId); } catch (_) { } };
+    const move = e => {
+      if (!dragging) return;
+      dx = e.clientX - sx;
+      node.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    };
+    const up = () => {
+      if (!dragging) return;
+      dragging = false; node.classList.remove("dragging");
+      if (Math.abs(dx) > 70 || Math.abs(dx) < 8) {
+        const dir = dx < 0 ? -1 : 1;
+        node.removeEventListener("pointerdown", down); node.removeEventListener("pointermove", move);
+        node.removeEventListener("pointerup", up); node.removeEventListener("pointercancel", up);
+        node.classList.add("fly");
+        node.style.transform = `translateX(${dir * 140}vw) rotate(${dir * 28}deg)`;
+        setTimeout(res, 380);
+      } else node.style.transform = "";
+    };
+    node.addEventListener("pointerdown", down);
+    node.addEventListener("pointermove", move);
+    node.addEventListener("pointerup", up);
+    node.addEventListener("pointercancel", up);
+  });
+
+  // découpe du booster : glisser le doigt le long des pointillés
+  const sliceOpen = (packEl, hintEl) => new Promise(res => {
+    const trail = $(".slice-trail", packEl), hand = $(".slice-hand", packEl);
+    let active = false, minX = 0, maxX = 0, done = false, taps = 0;
+    const rel = e => { const r = packEl.getBoundingClientRect(); return { x: clamp(e.clientX - r.left, 0, r.width), w: r.width }; };
+    const draw = () => { trail.style.left = minX + "px"; trail.style.width = (maxX - minX) + "px"; };
+    packEl.addEventListener("pointerdown", e => {
+      if (done) return;
+      active = true; packEl.classList.remove("floating");
+      try { packEl.setPointerCapture(e.pointerId); } catch (_) { }
+      const { x } = rel(e); minX = maxX = x; draw();
+      trail.classList.add("on"); if (hand) hand.remove();
+    });
+    packEl.addEventListener("pointermove", e => {
+      if (!active || done) return;
+      const { x, w } = rel(e);
+      const before = maxX - minX;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); draw();
+      if (maxX - minX > before + 18) buzz(4);
+      if (maxX - minX > w * 0.7) {
+        done = true; active = false;
+        trail.classList.remove("on"); trail.classList.add("done");
+        res();
+      }
+    });
+    const end = () => {
+      if (!active || done) return;
+      active = false; trail.classList.remove("on");
+      if (maxX - minX < 10) {
+        taps++;
+        packEl.classList.remove("shake"); void packEl.offsetWidth; packEl.classList.add("shake");
+        hintEl.textContent = taps > 1 ? "Glisse ton doigt de gauche à droite sur les pointillés ✂️" : "Glisse le long des pointillés ✂️";
+      }
+    };
+    packEl.addEventListener("pointerup", end);
+    packEl.addEventListener("pointercancel", end);
+  });
+
   async function openBooster(d, i) {
     const b = DAYS[d].boosters[i];
     const cards = b.cards.map(id => BY_ID[id]).filter(Boolean).sort((a, z) => RAR[a.rarity].rank - RAR[z.rarity].rank);
-    const best = Math.max(...cards.map(c => RAR[c.rarity].rank));
     const isNew = {};
     cards.forEach(c => { isNew[c.id] = !state.owned[c.id]; });
 
     $("#sheet").hidden = true;
     const ov = $("#opening");
+    const pack = packHTML(d, b.name, cards.length);
+    // la pile : la première carte à révéler est au-dessus
+    const stackHTML = cards.map((c, k) => `<div class="sc" data-k="${k}" style="z-index:${100 - k};transform:translate(${k * 2}px, ${k * 3}px) rotate(${(k % 2 ? 1 : -1) * Math.min(k, 3) * .8}deg)">
+        <div class="flipper"><div class="face-back"><div class="card-back${RAR[c.rarity].rank >= 3 ? " hint-high" : ""}"><div class="cb-logo"><i>🎄</i>L'Avent</div></div></div>
+        <div class="face-front tiltable">${cardHTML(c)}</div></div></div>`).join("");
     ov.innerHTML = `<button class="op-close" aria-label="Fermer">✕</button>
-      <div class="op-stage"><div class="op-pack">${packHTML("Jour " + d, b.name)}</div></div>
-      <p class="op-hint">Touche le booster pour l'ouvrir</p>`;
+      <div class="op-stage">
+        <div class="stack">${stackHTML}</div>
+        <div class="op-pack floating">
+          <div class="pack-part body">${pack}</div>
+          <div class="pack-part cap">${pack}</div>
+          <div class="slice-trail"></div>
+          <div class="slice-hand">👆</div>
+        </div>
+      </div>
+      <p class="op-hint">Glisse ton doigt le long des pointillés pour ouvrir ✂️</p>`;
     ov.hidden = false;
     document.body.style.overflow = "hidden";
     $(".op-close", ov).addEventListener("click", () => closeOpening(d));
 
-    const pack = $(".op-pack", ov);
-    await new Promise(res => pack.addEventListener("click", res, { once: true }));
+    const packEl = $(".op-pack", ov), hint = $(".op-hint", ov), stack = $(".stack", ov);
+    await sliceOpen(packEl, hint);
 
     // on enregistre tout de suite (si elle ferme en plein milieu, rien n'est perdu)
     state.opened[bid(d, i)] = Date.now();
@@ -313,55 +527,52 @@
     cards.forEach(c => { state.owned[c.id] = (state.owned[c.id] || 0) + 1; });
     save();
 
-    $(".op-hint", ov).textContent = best >= 3 ? "Quelque chose de spécial se prépare…" : "";
-    pack.classList.add("shaking");
-    if (navigator.vibrate) navigator.vibrate(best >= 3 ? [60, 40, 60, 40, 120] : 40);
-    await wait(best >= 3 ? 700 : 500);
-    if (best >= 3) { pack.classList.add("hard"); await wait(900); }
-    pack.classList.remove("shaking", "hard");
-    pack.classList.add("torn");
-    await wait(550);
-    pack.classList.add("gone");
+    buzz([30, 30, 60]);
+    hint.textContent = "";
+    packEl.classList.add("cut");
+    packEl.appendChild(el(`<div class="pack-light"></div>`));
     await wait(450);
+    stack.classList.add("show");
+    packEl.classList.add("drop");
+    await wait(700);
+    packEl.remove();
 
-    const stage = $(".op-stage", ov);
-    $(".op-hint", ov).textContent = "";
     const counter = el(`<div class="op-counter"></div>`); ov.appendChild(counter);
-
+    const scs = $$(".sc", stack);
     for (let k = 0; k < cards.length; k++) {
-      const c = cards[k], rank = RAR[c.rarity].rank;
+      const c = cards[k], rank = RAR[c.rarity].rank, sc = scs[k];
       counter.textContent = (k + 1) + " / " + cards.length;
-      stage.innerHTML = `<div class="flip flip-enter"><div class="flip-inner">
-          <div class="flip-face back"><div class="card-back${rank >= 3 ? " hint-high" : ""}">🎄</div></div>
-          <div class="flip-face front tiltable">${cardHTML(c)}</div></div></div>`;
-      $(".op-hint", ov).textContent = "Touche pour retourner";
-      const flip = $(".flip", stage);
-      await new Promise(res => flip.addEventListener("click", res, { once: true }));
-      $(".op-hint", ov).textContent = "";
-      flip.classList.add("half");
+      sc.style.transform = "";
+      hint.textContent = rank >= 3 ? "✨ Quelque chose brille… touche pour retourner" : "Touche pour retourner";
+      await tapOn(sc);
+      if (rank >= 3) {
+        hint.textContent = "";
+        sc.style.setProperty("--charge", rank === 4 ? "rgba(255,122,217,.95)" : rank === 5 ? "rgba(255,59,92,.95)" : "rgba(240,183,64,.95)");
+        sc.classList.add("charging"); buzz([40, 40, 40, 40, 40]);
+        await wait(rank >= 4 ? 1400 : 1000);
+        sc.classList.remove("charging");
+      }
+      sc.classList.add("half");
       await wait(200);
-      flip.classList.add("flipped");
-      flip.classList.remove("half");
+      sc.classList.add("flipped");
+      sc.classList.remove("half");
       tilt = { x: 0, y: 0 }; applyTilt();
       if (rank >= 3) celebrate(ov, c.rarity);
-      else if (rank === 2 && navigator.vibrate) navigator.vibrate(30);
-      await wait(450);
+      else if (rank === 2) buzz(30);
+      await wait(350);
       const r = RAR[c.rarity];
-      flip.appendChild(el(`<div class="rarity-banner" style="color:${r.color}">${r.label}</div>`));
-      flip.appendChild(el(`<span class="new-badge${isNew[c.id] ? "" : " dup"}">${isNew[c.id] ? "NOUVEAU" : "Doublon"}</span>`));
-      $(".op-hint", ov).textContent = k < cards.length - 1 ? "Touche pour la suivante" : "Touche pour voir le résumé";
-      await wait(300);
-      await new Promise(res => flip.addEventListener("click", res, { once: true }));
+      sc.appendChild(el(`<div class="rarity-banner" style="color:${r.color}">${r.sym} ${r.label}</div>`));
+      sc.appendChild(el(`<span class="new-badge${isNew[c.id] ? "" : " dup"}">${isNew[c.id] ? "NOUVEAU" : "Doublon"}</span>`));
+      hint.textContent = k < cards.length - 1 ? "Glisse la carte pour voir la suivante →" : "Glisse pour voir ton butin →";
+      await swipeAway(sc);
       $$(".rays", ov).forEach(x => x.remove());
-      flip.classList.add("flip-leave");
-      await wait(280);
     }
     counter.remove();
 
     // résumé
-    stage.remove(); $(".op-hint", ov).remove();
+    $(".op-stage", ov).remove(); hint.remove();
     const sum = el(`<div class="summary"><h2>Ton butin 🎁</h2><div class="summary-grid">${cards.map((c, n) =>
-      `<div style="animation-delay:${n * 80}ms" data-card="${esc(c.id)}">${cardHTML(c, { mini: true })}${isNew[c.id] ? '<span class="new-badge">NEW</span>' : ""}</div>`).join("")}</div>
+      `<div style="animation-delay:${n * 90}ms">${cardHTML(c, { mini: true })}${isNew[c.id] ? '<span class="new-badge">NEW</span>' : ""}</div>`).join("")}</div>
       <button class="btn btn-gold">Ajouter à ma collection</button></div>`);
     ov.appendChild(sum);
     $(".btn", sum).addEventListener("click", () => closeOpening(d));
@@ -398,7 +609,7 @@
       p.style.animationDelay = Math.random() * 150 + "ms";
       ov.appendChild(p); setTimeout(() => p.remove(), 1600);
     }
-    if (navigator.vibrate) navigator.vibrate([80, 50, 160]);
+    buzz([80, 50, 160]);
   }
 
   /* ---------------- collection ---------------- */
@@ -408,7 +619,7 @@
     $("#coll-count").innerHTML = `${owned} / ${total} cartes<div class="coll-bar"><i style="width:${(owned / total * 100).toFixed(1)}%"></i></div>`;
     $("#rar-summary").innerHTML = Object.entries(RAR).map(([k, r]) => {
       const n = CARDS.filter(c => c.rarity === k && state.owned[c.id]).length;
-      return n ? `<span class="rar-chip" style="color:${r.color}">${r.label} × ${n}</span>` : "";
+      return n ? `<span class="rar-chip" style="color:${r.color}">${r.sym} ${r.label} × ${n}</span>` : "";
     }).join("");
 
     const cats = Object.keys(CATS).filter(k => CARDS.some(c => c.category === k) && (k !== "secret" || state.owned.secret));
@@ -430,7 +641,6 @@
       if (has) item.addEventListener("click", () => showCard(c.id));
       g.appendChild(item);
     });
-    // emplacements des cartes pas encore publiées
     if (filter === "all") {
       const present = new Set(COLLECTIBLE.map(c => c.num));
       for (let k = 1; k <= TOTAL(); k++) {
@@ -442,44 +652,154 @@
   /* ---------------- succès ---------------- */
   function renderAch() {
     const box = $("#ach-list"); box.innerHTML = "";
+    const won = ACH.filter(a => state.ach[a.id] && rewardOf(a));
+    if (won.length) {
+      const left = won.filter(a => !state.used[a.id]).length;
+      box.appendChild(el(`<div class="ach-head">🎟️ Mes bons <small>${left} à utiliser · ${won.length - left} utilisé${won.length - left > 1 ? "s" : ""}</small></div>`));
+      const wallet = el(`<div class="wallet"></div>`);
+      won.forEach(a => {
+        const r = rewardOf(a);
+        const c = claimOf(a.id);
+        const status = state.used[a.id] ? "utilisé" : !c ? "à récupérer" : c.date ? "📅 " + new Date(c.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "date à choisir";
+        const b = el(`<button class="wallet-item${state.used[a.id] ? " used" : ""}${!c && !state.used[a.id] ? " fresh" : ""}"><span class="wi-ic">${esc(r.icon || "🎁")}</span><span class="wi-t">${esc(r.title)}<small>${esc(status)}</small></span></button>`);
+        b.addEventListener("click", () => showVouchers([a], false));
+        wallet.appendChild(b);
+      });
+      box.appendChild(wallet);
+      box.appendChild(el(`<div class="ach-head">🏆 Succès</div>`));
+    }
     ACH.forEach(a => {
       const done = !!state.ach[a.id];
       const secret = a.hidden && !done;
       const p = a.prog && !done ? a.prog() : null;
-      box.appendChild(el(`<div class="ach${done ? " done" : ""}"><div class="ic">${secret ? "❔" : a.icon}</div><div>
+      const r = rewardOf(a);
+      const row = el(`<div class="ach${done ? " done" : ""}"><div class="ic">${secret ? "❔" : a.icon}</div><div class="ach-body">
         <h3>${secret ? "Succès secret" : esc(a.title)}</h3><p>${secret ? "Continue à ouvrir des boosters…" : esc(a.desc)}</p>
-        ${p ? `<div class="prog">${p[0]} / ${p[1]}</div>` : ""}</div></div>`));
+        ${p ? `<div class="prog">${p[0]} / ${p[1]}</div>` : ""}
+        ${r ? (done ? `<div class="ach-reward won">🎟️ ${esc(r.title)} · voir le bon</div>` : `<div class="ach-reward">🎁 Récompense mystère</div>`) : ""}
+      </div></div>`);
+      if (done && r) { row.classList.add("clickable"); row.addEventListener("click", () => showVouchers([a], false)); }
+      box.appendChild(row);
     });
   }
 
   /* ---------------- accès ---------------- */
-  function start() {
+  let started = false;
+  function start(profile) {
+    setProfile(profile);
+    try { sessionStorage.setItem(SESSION_KEY, profile); } catch (e) { }
     $("#gate").hidden = true;
     $("#app").hidden = false;
     $(".brand").innerHTML = esc(C.title).replace(esc(C.herName), `<em>${esc(C.herName)}</em>`);
     $(".sub").textContent = C.subtitle;
-    render();
+    $("#hugo-pill").hidden = PROFILE !== "hugo";
+    currentView = "calendar"; setView("calendar");
+    updateInstall();
+    if (started) return;
+    started = true;
     if (TEST) {
       const bar = el(`<div class="test-bar"><button id="t-reset">↺ reset (test)</button></div>`);
       document.body.appendChild(bar);
-      $("#t-reset").addEventListener("click", () => { state = fresh(); state.auth = true; save(); render(); });
+      $("#t-reset").addEventListener("click", () => { state = fresh(); save(); render(); });
     }
-    // rafraîchir les cases à minuit
-    setInterval(() => { if (currentView === "calendar" && $("#sheet").hidden && $("#opening").hidden) renderCalendar(); }, 60000);
+    setInterval(() => { if (!$("#app").hidden && currentView === "calendar" && $("#sheet").hidden && $("#opening").hidden) renderCalendar(); }, 60000);
   }
 
-  if (state.auth || !C.gate) start();
-  else {
+  /* mode Hugo : progression séparée */
+  $("#hugo-pill").addEventListener("click", () => {
+    openSheet(`<h2 class="day-title">🎅 Mode Hugo</h2>
+      <p class="day-sub">Ta progression est séparée de celle de ${esc(C.herName)} : tu peux tout tester sans rien gâcher.</p>
+      <div class="v-actions" style="flex-direction:column">
+        <button class="btn btn-ghost" id="h-reset">↺ Remettre ma progression à zéro</button>
+        <button class="btn btn-ghost" id="h-out">🔒 Se déconnecter</button>
+      </div>
+      <p class="tilt-tip">Pour modifier les cartes : ouvre l'admin sur ton PC.</p>`);
+    $("#h-reset").addEventListener("click", () => { if (!confirm("Remettre ta progression (Hugo) à zéro ?")) return; state = fresh(); save(); closeSheet(); toast("↺", "Mode Hugo", "Progression remise à zéro"); });
+    $("#h-out").addEventListener("click", () => { closeSheet(); lock(); });
+  });
+
+  /* ---------------- installation sur l'écran d'accueil ---------------- */
+  let installEvt = null;
+  const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; updateInstall(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; updateInstall(); toast("📲", "Installé", "Retrouve L'Avent sur ton écran d'accueil"); });
+  function updateInstall() { $$(".install-btn").forEach(b => { b.hidden = isStandalone() || !(installEvt || isIOS); }); }
+  $$(".install-btn").forEach(b => b.addEventListener("click", async () => {
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; updateInstall(); return; }
+    const safari = /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent);
+    openSheet(`<h2 class="day-title">📲 Installer L'Avent</h2>
+      <p class="day-sub">Pour l'avoir comme une vraie appli sur ton écran d'accueil :</p>
+      <ol class="install-steps">
+        ${safari ? "" : "<li>Ouvre cette page dans <b>Safari</b> (si ce n'est pas déjà le cas)</li>"}
+        <li>Touche le bouton <b>Partager</b> <span class="ios-share">⬆︎</span> en bas de l'écran</li>
+        <li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b> ➕</li>
+        <li>Touche <b>Ajouter</b> en haut à droite</li>
+      </ol>
+      <p class="tilt-tip">L'icône 🎁 apparaîtra à côté de tes autres applis.</p>`);
+  }));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+    navigator.serviceWorker.register("sw.js").catch(() => { });
+  }
+
+  /* ---------------- accès : une question à chaque ouverture ---------------- */
+  const { hashAnswer } = window.AventAuth;
+  const G = C.gate || {};
+  const QUESTIONS = (G.questions || []).filter(q => q.q && q.h && q.h.length);
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  let qIndex = -1;
+  function nextQuestion() {
+    if (!QUESTIONS.length) return;
+    let i = Math.floor(Math.random() * QUESTIONS.length);
+    if (QUESTIONS.length > 1 && i === qIndex) i = (i + 1) % QUESTIONS.length;
+    qIndex = i;
+    $(".gate-q").textContent = QUESTIONS[i].q;
+    $("#gate-input").value = "";
+    $(".gate-err").hidden = true;
+  }
+  function showGate() {
+    $("#app").hidden = true;
     $("#gate").hidden = false;
     $(".gate-title").textContent = C.title;
-    $(".gate-q").textContent = C.gate.question;
-    $("#gate-form").addEventListener("submit", e => {
-      e.preventDefault();
-      askGyro();
-      const simplify = s => norm(s).replace(/^le /, "").replace(/ /g, "");
-      const v = simplify($("#gate-input").value);
-      if (v && C.gate.answers.some(a => simplify(a) === v)) { state.auth = true; save(); start(); }
-      else { $(".gate-err").hidden = false; $(".gate-box").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 300 }); }
-    });
+    $("#gate-other").hidden = QUESTIONS.length < 2;
+    nextQuestion();
+    updateInstall();
   }
+  function lock() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { }
+    $("#sheet").hidden = true; $("#opening").hidden = true; $("#opening").innerHTML = ""; document.body.style.overflow = "";
+    showGate();
+  }
+  $("#gate-other").addEventListener("click", nextQuestion);
+  $("#gate-form").addEventListener("submit", e => {
+    e.preventDefault();
+    askGyro();
+    const fail = () => { $(".gate-err").hidden = false; $(".gate-box").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 300 }); };
+    const h = hashAnswer($("#gate-input").value);
+    if (!h || !$("#gate-input").value.trim()) return fail();
+    if (G.adminHash && h === G.adminHash) {
+      if (isLocal) { location.href = "admin.html"; return; }
+      toast("🛠️", "Admin", "L'admin s'ouvre sur ton PC · connexion en mode Hugo");
+      return start("hugo");
+    }
+    if (G.hugoHash && h === G.hugoHash) return start("hugo");
+    const q = QUESTIONS[qIndex];
+    if ((q && q.h.includes(h)) || (G.masterHash && h === G.masterHash)) return start("pauline");
+    fail();
+  });
+
+  // reverrouiller quand l'appli revient après plus d'une minute en arrière-plan
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!TEST && QUESTIONS.length && hiddenAt && Date.now() - hiddenAt > 60000 && !$("#app").hidden) lock();
+    hiddenAt = 0;
+  });
+
+  let session = null;
+  try { session = sessionStorage.getItem(SESSION_KEY); } catch (e) { }
+  if (TEST) start(session === "hugo" ? "hugo" : "pauline");
+  else if (!QUESTIONS.length) start("pauline");
+  else if (session === "pauline" || session === "hugo") start(session);
+  else showGate();
 })();
