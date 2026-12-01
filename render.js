@@ -20,16 +20,24 @@ window.CardRender = (() => {
     return `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z})`;
   }
 
+  // nombre d'émojis (pour réduire la taille quand il y en a plusieurs)
+  const emojiCount = s => {
+    if (!s) return 1;
+    try { return [...new Intl.Segmenter("fr", { granularity: "grapheme" }).segment(s)].length; }
+    catch (e) { return s.length > 2 ? 2 : 1; }
+  };
+
   function cardHTML(c, opts = {}) {
     const cats = window.CATEGORIES || {};
     const cat = cats[c.category] || { label: c.category || "", icon: "✨" };
     const r = RAR[c.rarity] || RAR.commune;
     const full = r.rank >= 3 && !!c.img;
     // miniatures : petite version de la photo (photos/thumbs/…), la grande en secours
-    const thumb = opts.mini && c.img && /^photos\//.test(c.img) ? c.img.replace(/^photos\//, "photos/thumbs/") : "";
+    const thumb = opts.mini && c.img && /^photos\/[^/]+\.jpe?g$/i.test(c.img) ? c.img.replace(/^photos\//, "photos/thumbs/") : "";
     const art = c.img
       ? `<img src="${esc(thumb || c.img)}" alt="" draggable="false" decoding="async"${opts.mini ? ' loading="lazy"' : ""}${thumb ? ` onerror="this.onerror=null;this.src='${esc(c.img)}'"` : ""} style="${imgStyle(c)}">`
-      : `<div class="c-emoji">${esc(c.emoji || "🎁")}</div>`;
+      : `<div class="c-emoji${emojiCount(c.emoji) > 1 ? " multi" : ""}">${esc(c.emoji || "🎁")}</div>`;
+    const artBg = !c.img && c.bg ? ` style="background:${esc(c.bg)}"` : "";
     const stats = (c.stats || []).filter(s => s && s[0]).slice(0, 3).map(([k, v]) =>
       `<div class="c-stat"><span class="c-ico">${esc(cat.icon)}</span><span class="c-sname">${esc(k)}</span><span class="c-sval">${esc(v)}</span></div>`).join("");
     const info = [c.place ? "📍 " + c.place : "", c.date].filter(Boolean).map(esc).join(" · ");
@@ -38,7 +46,7 @@ window.CardRender = (() => {
       <div class="card-frame">
         ${full ? `<div class="c-bg">${art}</div>` : ""}
         <div class="c-head"><span class="c-type">${esc(cat.icon)}</span><span class="c-title">${esc(c.title)}</span><span class="c-rsym">${r.sym}</span></div>
-        ${full ? `<div class="c-spacer"></div>` : `<div class="c-art">${art}<div class="art-holo"></div></div>`}
+        ${full ? `<div class="c-spacer"></div>` : `<div class="c-art${artBg ? " illus" : ""}"${artBg}>${art}<div class="art-holo"></div></div>`}
         <div class="c-info">${info || "&nbsp;"}</div>
         <div class="c-stats">${stats}</div>
         <div class="c-flavor">${esc(c.anecdote || "")}</div>

@@ -1,4 +1,4 @@
-/* généré par tools/build.js : jours 1 à 1 */
+/* généré par tools/build.js : jours 1 à 2 */
 window.CONFIG = {
  "year": 2026,
  "herName": "Pauline",
@@ -153,16 +153,18 @@ window.CONFIG = {
   }
  },
  "allowTest": false,
- "totalCards": 89,
+ "totalCards": 108,
  "catTotals": {
-  "cultes": 15,
-  "lui": 10,
-  "elle": 30,
-  "voyage": 8,
-  "premieres": 7,
-  "nous": 13,
-  "vic": 2,
-  "films": 4
+  "cultes": 14,
+  "lui": 5,
+  "elle": 32,
+  "voyage": 11,
+  "premieres": 5,
+  "nous": 17,
+  "vic": 5,
+  "singinou": 6,
+  "films": 10,
+  "art": 3
  }
 };
 window.CATEGORIES = {
@@ -197,6 +199,14 @@ window.CATEGORIES = {
  "films": {
   "label": "Films & séries",
   "icon": "🎬"
+ },
+ "singinou": {
+  "label": "Singinou",
+  "icon": "🐒"
+ },
+ "art": {
+  "label": "Art",
+  "icon": "🎨"
  },
  "secret": {
   "label": "Secret",
@@ -336,6 +346,134 @@ window.CARDS = [
    "zoom": 1
   },
   "num": 5
+ },
+ {
+  "id": "quiet-place",
+  "title": "Shopping shopping",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "21/09/2024",
+  "place": "Cabine d'essayage",
+  "img": "photos/p04.jpg",
+  "anecdote": "Toujours aussi belle !",
+  "stats": [
+   [
+    "Style",
+    92
+   ],
+   [
+    "Silence",
+    15
+   ]
+  ],
+  "crop": {
+   "x": 54.9,
+   "y": 6.6,
+   "zoom": 1
+  },
+  "num": 10
+ },
+ {
+  "id": "road-trip",
+  "title": "En route",
+  "category": "nous",
+  "rarity": "rare",
+  "date": "20/10/2024",
+  "place": "La voiture",
+  "img": "photos/p07.jpg",
+  "anecdote": "Ceinture attachée, regard en coin activé.",
+  "stats": [
+   [
+    "Playlist",
+    87
+   ],
+   [
+    "Sens de l'orientation",
+    40
+   ]
+  ],
+  "crop": {
+   "x": 34.3,
+   "y": 32.4,
+   "zoom": 1
+  },
+  "num": 14
+ },
+ {
+  "id": "vue-haut",
+  "title": "Vue d'en haut",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "29/03/2025",
+  "place": "Le couloir",
+  "img": "photos/p20.jpg",
+  "anecdote": "Photo prise par quelqu'un de beaucoup plus grand.",
+  "stats": [
+   [
+    "Petitesse",
+    80
+   ],
+   [
+    "Bouche en O",
+    95
+   ]
+  ],
+  "crop": {
+   "x": 35.3,
+   "y": 76.3,
+   "zoom": 1
+  },
+  "num": 29
+ },
+ {
+  "id": "appel-15-juillet",
+  "title": "L'appel du 15 juillet",
+  "category": "premieres",
+  "rarity": "epique",
+  "date": "15/07/2024",
+  "place": "En appel vidéo",
+  "img": "photos/p33.jpg",
+  "anecdote": "15 juillet 2024, 23 h 20. Un jour après notre date. Les premiers appels qui durent jusque tard.",
+  "stats": [
+   [
+    "Heure",
+    23
+   ],
+   [
+    "Fous rires",
+    98
+   ],
+   [
+    "Envie de raccrocher",
+    0
+   ]
+  ],
+  "num": 41
+ },
+ {
+  "id": "star-ac",
+  "title": "Les soirées Staracroque",
+  "category": "films",
+  "rarity": "rare",
+  "place": "Devant la Star Ac'",
+  "anecdote": "Star Academy + croque-monsieur = Staracroque. La meilleure des traditions.",
+  "stats": [
+   [
+    "Croque-monsieur",
+    95
+   ],
+   [
+    "Karaoké",
+    100
+   ]
+  ],
+  "img": "photos/illus/star-ac.svg",
+  "crop": {
+   "x": 50,
+   "y": 50,
+   "zoom": 1
+  },
+  "num": 98
  }
 ];
 window.DAYS = {
@@ -358,6 +496,30 @@ window.DAYS = {
      "duo-langues",
      "coeur-falaises",
      "selfie-origines"
+    ]
+   }
+  ]
+ },
+ "2": {
+  "quiz": {
+   "question": "Où a eu lieu notre premier rendez-vous ?",
+   "options": [
+    "Au cinéma",
+    "Au parc du CLLA",
+    "Au McDo",
+    "À la plage"
+   ],
+   "answer": 1
+  },
+  "boosters": [
+   {
+    "name": "Booster flocon",
+    "cards": [
+     "vue-haut",
+     "road-trip",
+     "appel-15-juillet",
+     "quiet-place",
+     "star-ac"
     ]
    }
   ]
