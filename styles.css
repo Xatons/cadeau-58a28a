@@ -32,7 +32,7 @@ body {
     radial-gradient(120% 60% at 50% -10%, rgba(232, 183, 90, .18), transparent 60%),
     radial-gradient(80% 50% at 100% 100%, rgba(212, 70, 59, .14), transparent 60%),
     var(--bg);
-  background-attachment: fixed;
+
   color: var(--cream);
   font-family: var(--sans);
   min-height: 100dvh;
@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 /* ---------- Accès ---------- */
 .gate { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px 16px; }
-.gate-box { width: 100%; max-width: 380px; text-align: center; background: rgba(51, 32, 26, .85); border: 1px solid var(--line); border-radius: 24px; padding: 32px 22px; backdrop-filter: blur(8px); }
+.gate-box { width: 100%; max-width: 380px; text-align: center; background: rgba(51, 32, 26, .85); border: 1px solid var(--line); border-radius: 24px; padding: 32px 22px; }
 .gate-icon { font-size: 56px; animation: bob 2.4s ease-in-out infinite; }
 .gate-title { font-family: var(--serif); font-weight: 900; font-size: 30px; margin: 8px 0 6px; }
 .gate-q { color: var(--cream-dim); margin: 0 0 18px; }
@@ -90,7 +90,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .tabbar {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--safe-b)); z-index: 3;
   display: flex; gap: 4px; padding: 6px; border-radius: 22px;
-  background: rgba(42, 25, 18, .92); border: 1px solid var(--line); backdrop-filter: blur(10px);
+  background: rgba(42, 25, 18, .97); border: 1px solid var(--line);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
   width: min(360px, calc(100% - 32px));
 }
@@ -118,7 +118,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   background: linear-gradient(160deg, #c2443a, #7f1f1a);
   border-color: rgba(243, 215, 155, .55);
   box-shadow: 0 0 0 1px rgba(243, 215, 155, .25), 0 8px 24px rgba(212, 70, 59, .4);
-  animation: glow 2.2s ease-in-out infinite;
+  animation: tilePulse 2.4s ease-in-out infinite;
 }
 .tile.open::before, .tile.open::after { content: ""; position: absolute; background: rgba(243, 215, 155, .55); }
 .tile.open::before { left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%); }
@@ -129,11 +129,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .tile.done .meta { color: #bfe6cc; }
 .tile.big .num { color: var(--gold-soft); }
 .tile.big.open { background: linear-gradient(160deg, #e0a73e, #9a5d12); }
-@keyframes glow { 50% { box-shadow: 0 0 0 1px rgba(243, 215, 155, .5), 0 8px 34px rgba(232, 183, 90, .55); } }
+@keyframes tilePulse { 50% { transform: scale(1.035); } }
 
 /* ---------- Fenêtre (sheet) ---------- */
 .sheet { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
-.sheet-backdrop { position: absolute; inset: 0; background: rgba(10, 5, 3, .7); backdrop-filter: blur(4px); animation: fade .25s; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(10, 5, 3, .78); animation: fade .25s; }
 .sheet-panel {
   position: relative; width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto;
   background: linear-gradient(180deg, var(--panel2), var(--bg2));
@@ -185,18 +185,22 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
    BOOSTER (paquet aluminium cranté)
    ===================================================================== */
 .pack-wrap { container-type: inline-size; width: 100%; }
-.pack { position: relative; width: 100%; aspect-ratio: 63 / 104; color: #fff; filter: drop-shadow(0 3cqw 5cqw rgba(0, 0, 0, .55)); }
+.pack { position: relative; width: 100%; aspect-ratio: 63 / 104; color: #fff; }
+/* ombre statique (au lieu d'un filtre coûteux) */
+.pack::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: -2%; height: 10%; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(5cqw); }
+.pack-sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .4) 47%, rgba(255, 255, 255, .08) 53%, transparent 68%);
+  transform: translateX(-110%); animation: sheen 4.5s ease-in-out infinite; will-change: transform;
+}
+@keyframes sheen { 0% { transform: translateX(-110%); } 50%, 100% { transform: translateX(110%); } }
 .pack-skin {
   --zz: 4.4cqw;
   position: absolute; inset: 0; overflow: hidden;
   background:
-    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .45) 47%, rgba(255, 255, 255, .1) 52%, transparent 62%),
     radial-gradient(circle at 50% 50%, rgba(255, 214, 140, .35), transparent 42%),
     repeating-linear-gradient(135deg, rgba(255, 255, 255, .05) 0 2.5cqw, transparent 2.5cqw 5cqw),
     linear-gradient(160deg, #ea5145 0%, #b72a21 38%, #7c160f 70%, #4e0b07 100%);
-  background-size: 260% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: no-repeat;
-  animation: sheen 4s ease-in-out infinite;
   -webkit-mask:
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--zz) 51% repeat-x,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zz) 51% repeat-x;
@@ -204,7 +208,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--zz) 51% repeat-x,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--zz) 51% repeat-x;
 }
-@keyframes sheen { 0% { background-position: 130% 0, 0 0, 0 0, 0 0; } 55%, 100% { background-position: -40% 0, 0 0, 0 0, 0 0; } }
 /* bandes serties en haut et en bas */
 .pack-skin::before, .pack-skin::after {
   content: ""; position: absolute; left: 0; right: 0; height: 8%;
@@ -482,8 +485,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .card.r-chromatique .sparkle { opacity: .75; }
 .card.r-mythique .shine { opacity: .35; filter: hue-rotate(-40deg) brightness(.9) contrast(1.4); }
 .card.r-mythique .sparkle { opacity: .7; }
-.tiltable .card .glare { opacity: .9; }
-.tiltable .card .card-in { transition: transform .08s linear; }
+.tilting .card .glare { opacity: .9; }
+.tiltable { touch-action: none; cursor: grab; }
+.tilting .card .card-in { will-change: transform; }
 
 .card.unknown .card-in { background: linear-gradient(145deg, #4a3428, #2a1a12); box-shadow: 0 1.5cqw 5cqw rgba(0, 0, 0, .4); }
 .card.unknown .card-frame { background: repeating-linear-gradient(45deg, #3a271e 0 8px, #33221a 8px 16px); box-shadow: none; color: var(--cream-dim); display: grid; place-items: center; }
@@ -604,3 +608,39 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Performance : pas d'effets holo sur les miniatures ---------- */
+.card.mini .shine, .card.mini .sparkle, .card.mini .art-holo, .card.mini .glare { display: none; }
+.card.mini.r-chromatique .card-in { animation: none; background-position: 0 0; }
+.flake { will-change: transform; }
+
+/* ---------- Pastille de notification ---------- */
+.tabbar button { position: relative; }
+.badge {
+  position: absolute; top: 2px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px;
+  border-radius: 10px; background: #e5352b; color: #fff; font-size: 11px; font-weight: 900; line-height: 19px; text-align: center;
+  box-shadow: 0 0 0 2px #2a1912;
+}
+
+/* ---------- Cadeaux (succès à ouvrir) ---------- */
+.gifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.gift-tile {
+  display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px 12px; border-radius: 16px;
+  background: linear-gradient(135deg, #c2443a, #7f1f1a); border: 1px solid rgba(243, 215, 155, .6); color: #fff;
+  font-weight: 900; font-size: 14px; line-height: 1.15; animation: popIn .5s both;
+  box-shadow: 0 8px 22px rgba(212, 70, 59, .35);
+}
+.gift-tile .gt-ic { font-size: 32px; display: inline-block; animation: giftWiggle 1.6s ease-in-out infinite; }
+.gift-tile small { display: block; font-size: 11px; font-weight: 700; color: var(--gold-soft); margin-top: 3px; }
+@keyframes giftWiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-12deg); } 82% { transform: rotate(10deg); } 88% { transform: rotate(-6deg); } 94% { transform: rotate(4deg); } }
+.gift-stage { position: relative; display: grid; place-items: center; }
+.gift { font-size: 150px; line-height: 1; cursor: pointer; animation: giftFloat 2.4s ease-in-out infinite; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5)); user-select: none; -webkit-user-select: none; }
+@keyframes giftFloat { 50% { transform: translateY(-10px) rotate(2deg); } }
+.gift.shaking { animation: giftShake .12s linear infinite; }
+@keyframes giftShake { 25% { transform: rotate(-9deg) scale(1.05); } 75% { transform: rotate(9deg) scale(1.05); } }
+.gift.pop { animation: giftPop .55s cubic-bezier(.3, 0, .2, 1) forwards; }
+@keyframes giftPop { to { transform: scale(2.2); opacity: 0; } }
+.ach-reveal { text-align: center; }
+.ar-ic { font-size: 56px; animation: popIn .5s cubic-bezier(.2, .9, .3, 1.4) both; }
+.ar-k { font-size: 12px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin: 6px 0 4px; }
+.ar-sep { text-align: center; font-size: 12px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; color: var(--cream-dim); margin: 18px 0 12px; }

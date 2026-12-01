@@ -33,7 +33,7 @@
     location.replace(location.pathname + (TEST ? "?test" : ""));
     return;
   }
-  const fresh = () => ({ opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {}, used: {}, claims: {} });
+  const fresh = () => ({ opened: {}, owned: {}, quiz: {}, quizFirst: {}, quizMiss: {}, onTime: {}, ach: {}, achSeen: {}, used: {}, claims: {} });
   let PROFILE = "pauline", KEY = BASE_KEY, state = fresh();
   function setProfile(p) {
     PROFILE = p;
@@ -77,24 +77,60 @@
   const REWARDS = C.rewards || {};
   const rewardOf = a => REWARDS[a.id] && REWARDS[a.id].title ? REWARDS[a.id] : null;
 
+  // Les succès débloqués restent "emballés" : une pastille rouge sur l'onglet Succès,
+  // et on les ouvre comme des cadeaux.
+  const unseenAch = () => ACH.filter(a => state.ach[a.id] && !state.achSeen[a.id]);
+  function updateBadge() {
+    const n = unseenAch().length;
+    const tab = $('.tabbar [data-view="ach"]'); if (!tab) return;
+    let b = $(".badge", tab);
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = el(`<span class="badge"></span>`); tab.appendChild(b); }
+    if (b.textContent !== String(n)) { b.textContent = n; b.animate([{ transform: "scale(.4)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 450, easing: "cubic-bezier(.2,.9,.3,1.4)" }); }
+  }
   function checkAchievements() {
-    const unlocked = [];
+    let n = 0;
     for (const a of ACH) {
-      if (!state.ach[a.id] && a.check()) {
-        state.ach[a.id] = Date.now();
-        unlocked.push(a);
-        if (a.card && BY_ID[a.card]) state.owned[a.card] = (state.owned[a.card] || 0) + 1;
-      }
+      if (!state.ach[a.id] && a.check()) { state.ach[a.id] = Date.now(); n++; }
     }
-    if (!unlocked.length) return;
-    save();
-    unlocked.forEach((a, i) => setTimeout(() => toast(a.icon, "Succès débloqué", a.title), i * 900));
-    const withReward = unlocked.filter(rewardOf);
-    const cardReward = unlocked.find(a => a.card && BY_ID[a.card]);
-    setTimeout(() => {
-      if (withReward.length) showVouchers(withReward, true, cardReward ? () => showCard(cardReward.card, true) : null);
-      else if (cardReward) showCard(cardReward.card, true);
-    }, 1000 + unlocked.length * 500);
+    if (n) { save(); buzz(30); }
+    updateBadge();
+  }
+
+  function openGift(a) {
+    const ov = $("#opening");
+    ov.innerHTML = `<button class="op-close" aria-label="Fermer">✕</button>
+      <div class="gift-stage"><div class="gift">🎁</div></div>
+      <p class="op-hint">Touche le cadeau pour l'ouvrir</p>`;
+    ov.hidden = false;
+    document.body.style.overflow = "hidden";
+    $(".op-close", ov).addEventListener("click", () => { ov.hidden = true; ov.innerHTML = ""; document.body.style.overflow = ""; });
+    const g = $(".gift", ov);
+    let busy = false;
+    g.addEventListener("click", async () => {
+      if (busy) return; busy = true;
+      $(".op-hint", ov).textContent = "";
+      g.classList.add("shaking"); buzz([30, 40, 30, 40, 30]);
+      await wait(800);
+      g.classList.remove("shaking"); g.classList.add("pop");
+      celebrate(ov, a.id === "all" ? "mythique" : a.id === "chroma" ? "chromatique" : "legendaire");
+      await wait(550);
+      ov.hidden = true; ov.innerHTML = ""; document.body.style.overflow = "";
+      revealAch(a);
+    });
+  }
+
+  function revealAch(a) {
+    state.achSeen[a.id] = Date.now();
+    if (a.card && BY_ID[a.card] && !state.owned[a.card]) state.owned[a.card] = 1;
+    save(); updateBadge();
+    if (currentView === "ach") renderAch();
+    const after = a.card && BY_ID[a.card] ? () => showCard(a.card, true) : null;
+    const head = `<div class="ach-reveal"><div class="ar-ic">${a.icon}</div><div class="ar-k">Succès débloqué</div>
+      <h2 class="day-title">${esc(a.title)}</h2><p class="day-sub">${esc(a.desc)}</p></div>`;
+    if (rewardOf(a)) return showVouchers([a], true, after, head);
+    openSheet(head + `<div class="v-actions"><button class="btn btn-gold" id="v-ok">${after ? "Et ce n'est pas tout… →" : "Super !"}</button></div>`);
+    $("#v-ok").addEventListener("click", () => { if (after) after(); else closeSheet(); });
   }
 
   /* ---------------- bons cadeaux ---------------- */
@@ -127,10 +163,10 @@
       ${used ? `<div class="v-stamp">UTILISÉ</div>` : ""}
     </div>`;
   }
-  function showVouchers(list, isNew, after) {
-    const again = () => showVouchers(list, isNew, after);
-    openSheet(`<h2 class="day-title">🎟️ ${isNew ? (list.length > 1 ? "Tu as gagné des bons !" : "Tu as gagné un bon !") : "Ton bon"}</h2>
-      <p class="day-sub">${isNew ? "Récupère-le maintenant ou plus tard : tous tes bons sont dans l'onglet Succès 😉" : "Récupère ton bon et choisis quand l'utiliser."}</p>
+  function showVouchers(list, isNew, after, head) {
+    const again = () => showVouchers(list, false, after, head);
+    openSheet(`${head ? head + `<div class="ar-sep">🎟️ Ta récompense</div>` : `<h2 class="day-title">🎟️ ${isNew ? (list.length > 1 ? "Tu as gagné des bons !" : "Tu as gagné un bon !") : "Ton bon"}</h2>
+      <p class="day-sub">${isNew ? "Récupère-le maintenant ou plus tard : tous tes bons sont dans l'onglet Succès 😉" : "Récupère ton bon et choisis quand l'utiliser."}</p>`}
       <div class="vouchers">${list.map(voucherHTML).join("")}</div>
       <div class="v-actions"><button class="btn btn-gold" id="v-ok">${after ? "Et ce n'est pas tout… →" : isNew ? "Super !" : "Fermer"}</button></div>`);
     $("#v-ok").addEventListener("click", () => { if (after) after(); else closeSheet(); });
@@ -241,35 +277,69 @@
         <div class="pack-name">${esc(name)}</div>
         <div class="pack-count">${count} CARTES</div>
         <div class="pack-tear"></div>
+        <div class="pack-sheen"></div>
       </div></div></div>`;
   }
 
-  /* ---------------- holo : inclinaison ---------------- */
-  let tilt = { x: 0, y: 0 }, tiltRaf = 0, gyro = false;
-  function applyTilt() {
-    tiltRaf = 0;
-    $$(".tiltable .card").forEach(c => {
-      c.style.setProperty("--ry", (tilt.x * 14).toFixed(2) + "deg");
-      c.style.setProperty("--rx", (-tilt.y * 14).toFixed(2) + "deg");
-      c.style.setProperty("--mx", (50 + tilt.x * 45).toFixed(1) + "%");
-      c.style.setProperty("--my", (50 + tilt.y * 45).toFixed(1) + "%");
+  /* ---------------- holo : appuyer et bouger la carte ---------------- */
+  // La carte reste droite. On l'incline en appuyant dessus et en bougeant le doigt
+  // (ou en survolant à la souris). Un simple appui court = onTap.
+  function bindTilt(wrap, { onTap } = {}) {
+    let st = null, raf = 0, next = null;
+    const apply = () => {
+      raf = 0;
+      const c = $(".card", wrap); if (!c || !next) return;
+      const [x, y, anim] = next;
+      const ci = $(".card-in", c);
+      if (ci) ci.style.transition = anim === "soft" ? "transform .12s linear" : anim ? "transform .5s cubic-bezier(.2, .9, .3, 1.3)" : "none";
+      c.style.setProperty("--ry", (x * 18).toFixed(2) + "deg");
+      c.style.setProperty("--rx", (-y * 18).toFixed(2) + "deg");
+      c.style.setProperty("--mx", (50 + x * 48).toFixed(1) + "%");
+      c.style.setProperty("--my", (50 + y * 48).toFixed(1) + "%");
+    };
+    const set = (x, y, anim) => { next = [x, y, anim]; if (!raf) raf = requestAnimationFrame(apply); };
+    const pos = e => {
+      const c = $(".card", wrap); const r = c.getBoundingClientRect();
+      return [clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1), clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1)];
+    };
+    wrap.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      st = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
+      try { wrap.setPointerCapture(e.pointerId); } catch (_) { }
     });
+    wrap.addEventListener("pointermove", e => {
+      if (!$(".card", wrap)) return;
+      if (!st) { if (e.pointerType === "mouse") { wrap.classList.add("tilting"); set(...pos(e), false); } return; }
+      if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) { st.moved = true; wrap.classList.add("tilting"); }
+      if (st.moved) set(...pos(e), false);
+    });
+    const release = isTap => {
+      st = null;
+      wrap.classList.remove("tilting");
+      set(0, 0, true);
+      if (isTap && onTap) onTap();
+    };
+    wrap.addEventListener("pointerup", () => { if (!st) return; release(!st.moved && Date.now() - st.t < 650); });
+    wrap.addEventListener("pointercancel", () => { if (st) release(false); });
+    wrap.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !st) { wrap.classList.remove("tilting"); set(0, 0, true); } });
+    // gyroscope : la carte part droite (recalibrage), puis suit les mouvements du téléphone
+    wrap._gyro = (x, y) => { if (st && st.moved) return; wrap.classList.add("tilting"); set(x, y, "soft"); };
+    tiltWraps.add(wrap);
+    gyroBase = null;
   }
-  const queueTilt = () => { if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt); };
+
+  const tiltWraps = new Set();
+  let gyroBase = null;
   window.addEventListener("deviceorientation", e => {
-    if (e.beta == null) return;
-    gyro = true;
-    tilt = { x: clamp((e.gamma || 0) / 25, -1, 1), y: clamp(((e.beta || 0) - 40) / 25, -1, 1) };
-    queueTilt();
+    if (e.beta == null || !tiltWraps.size) return;
+    const b = e.beta, g = e.gamma || 0;
+    if (!gyroBase) gyroBase = { b, g };
+    // la position "droite" suit lentement la façon dont elle tient le téléphone
+    gyroBase.b += (b - gyroBase.b) * .02; gyroBase.g += (g - gyroBase.g) * .02;
+    const x = clamp((g - gyroBase.g) / 20, -1, 1), y = clamp((b - gyroBase.b) / 20, -1, 1);
+    tiltWraps.forEach(w => { if (!w.isConnected) tiltWraps.delete(w); else w._gyro(x, y); });
   });
-  document.addEventListener("pointermove", e => {
-    if (gyro && e.pointerType !== "mouse") return;
-    const card = e.target.closest && e.target.closest(".tiltable .card");
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    tilt = { x: clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1), y: clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1) };
-    queueTilt();
-  });
+  // iPhone : l'accès au gyroscope doit être demandé lors d'un appui
   let askedGyro = false;
   function askGyro() {
     if (askedGyro) return; askedGyro = true;
@@ -283,7 +353,7 @@
 
   /* ---------------- neige ---------------- */
   (function snow() {
-    const box = $("#snow"); const n = window.innerWidth < 600 ? 28 : 50;
+    const box = $("#snow"); const n = window.innerWidth < 600 ? 16 : 34;
     for (let i = 0; i < n; i++) {
       const f = document.createElement("span");
       f.className = "flake"; f.textContent = Math.random() < .3 ? "❄" : "•";
@@ -310,6 +380,7 @@
 
   function render() {
     $("#progress-pill").textContent = "🃏 " + uniqueOwned() + " / " + TOTAL();
+    updateBadge();
     if (currentView === "calendar") renderCalendar();
     if (currentView === "collection") renderCollection();
     if (currentView === "ach") renderAch();
@@ -403,14 +474,14 @@
     const r = RAR[c.rarity];
     openSheet(`${isReward ? `<h2 class="day-title" style="text-align:center">🗝️ Récompense secrète</h2>` : ""}
       <div class="detail-card tiltable">${cardHTML(c)}</div>
-      <p class="tilt-tip">${gyro ? "Incline ton téléphone ✨" : "Bouge la carte du doigt ✨"}</p>
+      <p class="tilt-tip">Incline ton téléphone ou bouge la carte du doigt ✨</p>
       <div class="detail-info">
         <span class="detail-rarity" style="color:${r.color}">${r.label}</span>
         <h2 class="day-title" style="font-size:24px">${esc(c.title)}</h2>
         ${c.anecdote ? `<p class="detail-anec">${esc(c.anecdote)}</p>` : ""}
         <p class="detail-meta">${[c.date, c.place].filter(Boolean).map(esc).join(" · ")}${state.owned[id] > 1 ? " · possédée ×" + state.owned[id] : ""}</p>
       </div>`);
-    tilt = { x: 0, y: 0 }; applyTilt();
+    bindTilt($(".detail-card"));
   }
 
   /* ---------------- ouverture d'un booster ---------------- */
@@ -425,31 +496,15 @@
     node.addEventListener("pointerup", up);
   });
 
-  // glisser la carte pour la faire partir (ou simple tap)
-  const swipeAway = node => new Promise(res => {
-    let sx = 0, dx = 0, dragging = false;
-    const down = e => { dragging = true; sx = e.clientX; dx = 0; node.classList.add("dragging"); try { node.setPointerCapture(e.pointerId); } catch (_) { } };
-    const move = e => {
-      if (!dragging) return;
-      dx = e.clientX - sx;
-      node.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-    };
-    const up = () => {
-      if (!dragging) return;
-      dragging = false; node.classList.remove("dragging");
-      if (Math.abs(dx) > 70 || Math.abs(dx) < 8) {
-        const dir = dx < 0 ? -1 : 1;
-        node.removeEventListener("pointerdown", down); node.removeEventListener("pointermove", move);
-        node.removeEventListener("pointerup", up); node.removeEventListener("pointercancel", up);
-        node.classList.add("fly");
-        node.style.transform = `translateX(${dir * 140}vw) rotate(${dir * 28}deg)`;
+  // carte révélée : appuyer-bouger = incliner (holo), simple appui = carte suivante
+  const tiltThenTap = (front, sc) => new Promise(res => {
+    bindTilt(front, {
+      onTap: () => {
+        sc.classList.add("fly");
+        sc.style.transform = "translateX(-130vw) rotate(-18deg)";
         setTimeout(res, 380);
-      } else node.style.transform = "";
-    };
-    node.addEventListener("pointerdown", down);
-    node.addEventListener("pointermove", move);
-    node.addEventListener("pointerup", up);
-    node.addEventListener("pointercancel", up);
+      }
+    });
   });
 
   // découpe du booster : glisser le doigt le long des pointillés
@@ -496,11 +551,14 @@
     const isNew = {};
     cards.forEach(c => { isNew[c.id] = !state.owned[c.id]; });
 
+    // précharger les photos pendant qu'elle découpe le paquet (évite les saccades au retournement)
+    cards.forEach(c => { if (c.img) { const im = new Image(); im.decoding = "async"; im.src = c.img; if (im.decode) im.decode().catch(() => { }); } });
+
     $("#sheet").hidden = true;
     const ov = $("#opening");
     const pack = packHTML(d, b.name, cards.length);
-    // la pile : la première carte à révéler est au-dessus
-    const stackHTML = cards.map((c, k) => `<div class="sc" data-k="${k}" style="z-index:${100 - k};transform:translate(${k * 2}px, ${k * 3}px) rotate(${(k % 2 ? 1 : -1) * Math.min(k, 3) * .8}deg)">
+    // la pile : la première carte à révéler est au-dessus, cartes bien droites
+    const stackHTML = cards.map((c, k) => `<div class="sc" data-k="${k}" style="z-index:${100 - k};transform:translateY(${Math.min(k, 3) * 4}px)">
         <div class="flipper"><div class="face-back"><div class="card-back${RAR[c.rarity].rank >= 3 ? " hint-high" : ""}"><div class="cb-logo"><i>🎄</i>L'Avent</div></div></div>
         <div class="face-front tiltable">${cardHTML(c)}</div></div></div>`).join("");
     ov.innerHTML = `<button class="op-close" aria-label="Fermer">✕</button>
@@ -556,15 +614,14 @@
       await wait(200);
       sc.classList.add("flipped");
       sc.classList.remove("half");
-      tilt = { x: 0, y: 0 }; applyTilt();
       if (rank >= 3) celebrate(ov, c.rarity);
       else if (rank === 2) buzz(30);
       await wait(350);
       const r = RAR[c.rarity];
       sc.appendChild(el(`<div class="rarity-banner" style="color:${r.color}">${r.sym} ${r.label}</div>`));
       sc.appendChild(el(`<span class="new-badge${isNew[c.id] ? "" : " dup"}">${isNew[c.id] ? "NOUVEAU" : "Doublon"}</span>`));
-      hint.textContent = k < cards.length - 1 ? "Glisse la carte pour voir la suivante →" : "Glisse pour voir ton butin →";
-      await swipeAway(sc);
+      hint.textContent = (k < cards.length - 1 ? "Touche pour la suivante" : "Touche pour voir ton butin") + " · incline-la pour la faire briller ✨";
+      await tiltThenTap($(".face-front", sc), sc);
       $$(".rays", ov).forEach(x => x.remove());
     }
     counter.remove();
@@ -652,7 +709,19 @@
   /* ---------------- succès ---------------- */
   function renderAch() {
     const box = $("#ach-list"); box.innerHTML = "";
-    const won = ACH.filter(a => state.ach[a.id] && rewardOf(a));
+    // cadeaux à ouvrir (succès débloqués pas encore découverts)
+    const gifts = unseenAch();
+    if (gifts.length) {
+      box.appendChild(el(`<div class="ach-head">🎁 ${gifts.length > 1 ? gifts.length + " cadeaux t'attendent" : "Un cadeau t'attend"}</div>`));
+      const gw = el(`<div class="gifts"></div>`);
+      gifts.forEach((a, i) => {
+        const g = el(`<button class="gift-tile" style="animation-delay:${i * 120}ms"><span class="gt-ic">🎁</span><span class="gt-t">Succès débloqué !<small>Touche pour l'ouvrir</small></span></button>`);
+        g.addEventListener("click", () => openGift(a));
+        gw.appendChild(g);
+      });
+      box.appendChild(gw);
+    }
+    const won = ACH.filter(a => state.ach[a.id] && state.achSeen[a.id] && rewardOf(a));
     if (won.length) {
       const left = won.filter(a => !state.used[a.id]).length;
       box.appendChild(el(`<div class="ach-head">🎟️ Mes bons <small>${left} à utiliser · ${won.length - left} utilisé${won.length - left > 1 ? "s" : ""}</small></div>`));
@@ -668,7 +737,9 @@
       box.appendChild(wallet);
       box.appendChild(el(`<div class="ach-head">🏆 Succès</div>`));
     }
+    if (gifts.length && !won.length) box.appendChild(el(`<div class="ach-head">🏆 Succès</div>`));
     ACH.forEach(a => {
+      if (state.ach[a.id] && !state.achSeen[a.id]) return; // encore emballé
       const done = !!state.ach[a.id];
       const secret = a.hidden && !done;
       const p = a.prog && !done ? a.prog() : null;

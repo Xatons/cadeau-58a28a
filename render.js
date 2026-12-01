@@ -25,8 +25,10 @@ window.CardRender = (() => {
     const cat = cats[c.category] || { label: c.category || "", icon: "✨" };
     const r = RAR[c.rarity] || RAR.commune;
     const full = r.rank >= 3 && !!c.img;
+    // miniatures : petite version de la photo (photos/thumbs/…), la grande en secours
+    const thumb = opts.mini && c.img && /^photos\//.test(c.img) ? c.img.replace(/^photos\//, "photos/thumbs/") : "";
     const art = c.img
-      ? `<img src="${esc(c.img)}" alt="" draggable="false" style="${imgStyle(c)}">`
+      ? `<img src="${esc(thumb || c.img)}" alt="" draggable="false" decoding="async"${opts.mini ? ' loading="lazy"' : ""}${thumb ? ` onerror="this.onerror=null;this.src='${esc(c.img)}'"` : ""} style="${imgStyle(c)}">`
       : `<div class="c-emoji">${esc(c.emoji || "🎁")}</div>`;
     const stats = (c.stats || []).filter(s => s && s[0]).slice(0, 3).map(([k, v]) =>
       `<div class="c-stat"><span class="c-ico">${esc(cat.icon)}</span><span class="c-sname">${esc(k)}</span><span class="c-sval">${esc(v)}</span></div>`).join("");
