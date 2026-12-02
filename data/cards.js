@@ -1,4 +1,4 @@
-/* généré par tools/build.js : jours 1 à 2 */
+/* généré par tools/build.js : jours 1 à 3 */
 window.CONFIG = {
  "year": 2026,
  "herName": "Pauline",
@@ -431,6 +431,27 @@ window.CARDS = [
   "num": 29
  },
  {
+  "id": "moutons",
+  "title": "Hugo et les moutons",
+  "category": "lui",
+  "rarity": "rare",
+  "date": "21/07/2025",
+  "place": "Un enclos",
+  "img": "photos/p29.jpg",
+  "anecdote": "Il a trouvé ses semblables. Ils ont tous la même coiffure.",
+  "stats": [
+   [
+    "Moutons",
+    3
+   ],
+   [
+    "Charisme",
+    92
+   ]
+  ],
+  "num": 36
+ },
+ {
   "id": "appel-15-juillet",
   "title": "L'appel du 15 juillet",
   "category": "premieres",
@@ -456,6 +477,73 @@ window.CARDS = [
   "num": 41
  },
  {
+  "id": "libema",
+  "title": "Au bord du court",
+  "category": "voyage",
+  "rarity": "legendaire",
+  "date": "13/06/2026",
+  "place": "Tournoi de tennis",
+  "img": "photos/w06.jpg",
+  "anecdote": "Gazon impeccable, soleil revenu, et nous deux au bord du court. Le voyage aux Pays-Bas en une photo.",
+  "stats": [
+   [
+    "Jeu",
+    75
+   ],
+   [
+    "Set",
+    80
+   ],
+   [
+    "Match",
+    100
+   ]
+  ],
+  "num": 64
+ },
+ {
+  "id": "bisou-camera",
+  "title": "Le bisou à la caméra",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "13/12/2025",
+  "place": "Beaucoup trop près",
+  "img": "photos/w11.jpg",
+  "anecdote": "Bisou envoyé, objectif touché.",
+  "stats": [
+   [
+    "Lèvres",
+    99
+   ],
+   [
+    "Netteté",
+    40
+   ]
+  ],
+  "num": 78
+ },
+ {
+  "id": "chambre",
+  "title": "En tailleur",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "31/08/2025",
+  "place": "La chambre",
+  "img": "photos/w08.jpg",
+  "anecdote": "Sweat, sourire, et le dernier jour des vacances.",
+  "stats": [
+   [
+    "Confort",
+    95
+   ],
+   [
+    "Sourire",
+    98
+   ]
+  ],
+  "num": 83
+ },
+ {
   "id": "star-ac",
   "title": "Les soirées Staracroque",
   "category": "films",
@@ -479,6 +567,35 @@ window.CARDS = [
    "zoom": 1
   },
   "num": 98
+ },
+ {
+  "id": "van-gogh",
+  "title": "Les Tournesols",
+  "category": "art",
+  "rarity": "epique",
+  "place": "Vincent van Gogh, 1888",
+  "anecdote": "Les tournesols, les nuits étoilées… On a même refait la Nuit étoilée en pixels. Son peintre préféré.",
+  "stats": [
+   [
+    "Tournesols",
+    100
+   ],
+   [
+    "Étoiles",
+    100
+   ],
+   [
+    "Coups de pinceau",
+    95
+   ]
+  ],
+  "img": "photos/art-vangogh.jpg",
+  "crop": {
+   "x": 50,
+   "y": 40,
+   "zoom": 1
+  },
+  "num": 107
  }
 ];
 window.DAYS = {
@@ -525,6 +642,30 @@ window.DAYS = {
      "appel-15-juillet",
      "quiet-place",
      "star-ac"
+    ]
+   }
+  ]
+ },
+ "3": {
+  "quiz": {
+   "question": "Comment s'appelle notre amour à quatre pattes ?",
+   "options": [
+    "Nala",
+    "Lola",
+    "Vic",
+    "Max"
+   ],
+   "answer": 2
+  },
+  "boosters": [
+   {
+    "name": "Booster chocolat chaud",
+    "cards": [
+     "chambre",
+     "bisou-camera",
+     "van-gogh",
+     "libema",
+     "moutons"
     ]
    }
   ]
