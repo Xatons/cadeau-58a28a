@@ -1,4 +1,4 @@
-/* généré par tools/build.js : jours 1 à 3 */
+/* généré par tools/build.js : jours 1 à 4 */
 window.CONFIG = {
  "year": 2026,
  "herName": "Pauline",
@@ -353,6 +353,26 @@ window.CARDS = [
   "num": 5
  },
  {
+  "id": "clla-bis",
+  "title": "CLLA, prise 2",
+  "category": "nous",
+  "rarity": "rare",
+  "place": "Parc du CLLA",
+  "img": "photos/p37.jpg",
+  "anecdote": "Il fallait bien plusieurs essais pour immortaliser le premier rendez-vous.",
+  "stats": [
+   [
+    "Assortis en blanc",
+    100
+   ],
+   [
+    "Naturel",
+    70
+   ]
+  ],
+  "num": 7
+ },
+ {
   "id": "quiet-place",
   "title": "Shopping shopping",
   "category": "elle",
@@ -379,6 +399,27 @@ window.CARDS = [
   "num": 10
  },
  {
+  "id": "contre-plongee",
+  "title": "La contre-plongée fatale",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "30/09/2024",
+  "place": "Trop près",
+  "img": "photos/p05.jpg",
+  "anecdote": "L'angle le plus dangereux de la photographie moderne.",
+  "stats": [
+   [
+    "Narines",
+    99
+   ],
+   [
+    "Flatteur",
+    6
+   ]
+  ],
+  "num": 11
+ },
+ {
   "id": "road-trip",
   "title": "En route",
   "category": "nous",
@@ -403,6 +444,52 @@ window.CARDS = [
    "zoom": 1
   },
   "num": 14
+ },
+ {
+  "id": "echarpe-falaises",
+  "title": "Randonnée en normandie",
+  "category": "voyage",
+  "rarity": "rare",
+  "date": "02/11/2024",
+  "place": "Normandie",
+  "img": "photos/p08.jpg",
+  "anecdote": "Vacances en Normandie. L'écharpe était obligatoire, le sourire aussi.",
+  "stats": [
+   [
+    "Vent",
+    85
+   ],
+   [
+    "Sourire",
+    97
+   ]
+  ],
+  "num": 18
+ },
+ {
+  "id": "argile",
+  "title": "Bonhommes en argile",
+  "category": "cultes",
+  "rarity": "epique",
+  "date": "23/02/2025",
+  "place": "Fait main",
+  "img": "photos/p16.jpg",
+  "anecdote": "Deux petits bonshommes en argile faits par nous. Ressemblance troublante.",
+  "stats": [
+   [
+    "Talent",
+    82
+   ],
+   [
+    "Ressemblance",
+    64
+   ],
+   [
+    "Fierté",
+    100
+   ]
+  ],
+  "num": 25
  },
  {
   "id": "vue-haut",
@@ -475,6 +562,26 @@ window.CARDS = [
    ]
   ],
   "num": 41
+ },
+ {
+  "id": "moue-soleil",
+  "title": "Ma beauté au soleil",
+  "category": "elle",
+  "rarity": "mythique",
+  "place": "En plein soleil",
+  "img": "photos/p55.jpg",
+  "anecdote": "Cheveux de feu, lumière d'été.",
+  "stats": [
+   [
+    "Soleil",
+    100
+   ],
+   [
+    "Moue",
+    85
+   ]
+  ],
+  "num": 51
  },
  {
   "id": "libema",
@@ -666,6 +773,20 @@ window.DAYS = {
      "van-gogh",
      "libema",
      "moutons"
+    ]
+   }
+  ]
+ },
+ "4": {
+  "boosters": [
+   {
+    "name": "Booster guirlande",
+    "cards": [
+     "argile",
+     "contre-plongee",
+     "clla-bis",
+     "echarpe-falaises",
+     "moue-soleil"
     ]
    }
   ]
