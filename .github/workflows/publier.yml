@@ -1,0 +1,38 @@
+# Met le site en ligne à chaque envoi, et ouvre chaque nuit le jour suivant depuis le coffre chiffré.
+# Horaires en UTC (Paris = UTC+1 en décembre) : 23h37, 23h52, 0h07, 0h22 et 6h17 heure de Paris.
+name: Publier
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 22 * 12 *"
+    - cron: "52 22 * 12 *"
+    - cron: "7 23 * 12 *"
+    - cron: "22 23 * 12 *"
+    - cron: "17 5 * 12 *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ouvrir les jours arrivés
+        run: node .github/scripts/deverrouiller.js _site
+        env:
+          VAULT_KEY: ${{ secrets.VAULT_KEY }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
