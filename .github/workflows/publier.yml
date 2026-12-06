@@ -26,6 +26,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Vérifier que tout le coffre s'ouvre (dossier jetable, jamais mis en ligne)
+        run: node .github/scripts/deverrouiller.js "$RUNNER_TEMP/essai" && rm -rf "$RUNNER_TEMP/essai"
+        env:
+          VAULT_KEY: ${{ secrets.VAULT_KEY }}
+          FORCE_DAY: "24"
       - name: Ouvrir les jours arrivés
         run: node .github/scripts/deverrouiller.js _site
         env:
