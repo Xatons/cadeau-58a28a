@@ -1,4 +1,4 @@
-/* généré par tools/build.js : jours 1 à 4 */
+/* généré par tools/build.js : jours 1 à 7 */
 window.CONFIG = {
  "year": 2026,
  "herName": "Pauline",
@@ -467,6 +467,52 @@ window.CARDS = [
   "num": 18
  },
  {
+  "id": "saut-falaises",
+  "title": "Le saut des falaises",
+  "category": "voyage",
+  "rarity": "legendaire",
+  "date": "02/11/2024",
+  "place": "Plage de Normandie",
+  "img": "photos/p09.jpg",
+  "anecdote": "Les falaises en fond, un saut parfaitement (presque) synchronisé. La photo de vacances ultime.",
+  "stats": [
+   [
+    "Hauteur du saut",
+    88
+   ],
+   [
+    "Synchronisation",
+    76
+   ],
+   [
+    "Amour",
+    100
+   ]
+  ],
+  "num": 20
+ },
+ {
+  "id": "ecrasement",
+  "title": "Écrasement facial",
+  "category": "cultes",
+  "rarity": "commune",
+  "date": "02/01/2025",
+  "place": "Le canapé rouge",
+  "img": "photos/p14.jpg",
+  "anecdote": "Contre-attaque de la séance pâte à modeler.",
+  "stats": [
+   [
+    "Pression",
+    93
+   ],
+   [
+    "Respiration",
+    30
+   ]
+  ],
+  "num": 23
+ },
+ {
   "id": "argile",
   "title": "Bonhommes en argile",
   "category": "cultes",
@@ -490,6 +536,27 @@ window.CARDS = [
    ]
   ],
   "num": 25
+ },
+ {
+  "id": "burrito",
+  "title": "Le burrito",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "09/03/2025",
+  "place": "La couette",
+  "img": "photos/p17.jpg",
+  "anecdote": "Espèce rare : se cache dans une couette le dimanche matin.",
+  "stats": [
+   [
+    "Enroulement",
+    98
+   ],
+   [
+    "Envie de se lever",
+    2
+   ]
+  ],
+  "num": 26
  },
  {
   "id": "vue-haut",
@@ -539,6 +606,32 @@ window.CARDS = [
   "num": 36
  },
  {
+  "id": "nez-cochon",
+  "title": "Nez de cochon",
+  "category": "elle",
+  "rarity": "commune",
+  "date": "22/07/2025",
+  "place": "Le canapé",
+  "img": "photos/p30.jpg",
+  "anecdote": "Groin. Groin.",
+  "stats": [
+   [
+    "Groin",
+    100
+   ],
+   [
+    "Glamour",
+    10
+   ]
+  ],
+  "crop": {
+   "x": 43.1,
+   "y": 56.9,
+   "zoom": 1
+  },
+  "num": 37
+ },
+ {
   "id": "appel-15-juillet",
   "title": "L'appel du 15 juillet",
   "category": "premieres",
@@ -564,6 +657,51 @@ window.CARDS = [
   "num": 41
  },
  {
+  "id": "defile",
+  "title": "Le défilé",
+  "category": "lui",
+  "rarity": "rare",
+  "place": "Le podium de la chambre",
+  "img": "photos/p51.jpg",
+  "anecdote": "Nouvelle collection automne-hiver. Le pantalon est présenté avec beaucoup de sérieux.",
+  "stats": [
+   [
+    "Swag",
+    93
+   ],
+   [
+    "Sérieux",
+    85
+   ]
+  ],
+  "crop": {
+   "x": 19.5,
+   "y": 7.9,
+   "zoom": 1
+  },
+  "num": 47
+ },
+ {
+  "id": "sweat-vert",
+  "title": "Le sweat vert",
+  "category": "elle",
+  "rarity": "epique",
+  "place": "Le lit",
+  "img": "photos/p53.jpg",
+  "anecdote": "Langue tirée, sweat vert, aucune pression.",
+  "stats": [
+   [
+    "Insolence",
+    88
+   ],
+   [
+    "Confort",
+    95
+   ]
+  ],
+  "num": 49
+ },
+ {
   "id": "moue-soleil",
   "title": "Ma beauté au soleil",
   "category": "elle",
@@ -582,6 +720,55 @@ window.CARDS = [
    ]
   ],
   "num": 51
+ },
+ {
+  "id": "attaque-langue",
+  "title": "L'attaque de la langue",
+  "category": "cultes",
+  "rarity": "chromatique",
+  "place": "Une rue pavée",
+  "img": "photos/p57.jpg",
+  "anecdote": "Le bisou le plus étrange jamais photographié. Une carte légendaire chromatique, rien que ça.",
+  "stats": [
+   [
+    "Langue",
+    100
+   ],
+   [
+    "Romantisme",
+    3
+   ],
+   [
+    "Fou rire",
+    100
+   ]
+  ],
+  "num": 52
+ },
+ {
+  "id": "reveil",
+  "title": "Le réveil",
+  "category": "elle",
+  "rarity": "rare",
+  "place": "L'oreiller",
+  "img": "photos/p56.jpg",
+  "anecdote": "Le premier sourire du matin.",
+  "stats": [
+   [
+    "Douceur",
+    100
+   ],
+   [
+    "Réveil",
+    30
+   ]
+  ],
+  "crop": {
+   "x": 43.1,
+   "y": 31.1,
+   "zoom": 1
+  },
+  "num": 53
  },
  {
   "id": "libema",
@@ -607,6 +794,75 @@ window.CARDS = [
    ]
   ],
   "num": 64
+ },
+ {
+  "id": "singinou-chorizo",
+  "title": "Le chorizo du matin",
+  "category": "singinou",
+  "rarity": "epique",
+  "place": "Le petit-déj",
+  "img": "photos/w28.jpg",
+  "anecdote": "« Quoi de mieux au réveil que du chorizo ? C'est son plat préféré ! » Gourmet.",
+  "stats": [
+   [
+    "Chorizo",
+    100
+   ],
+   [
+    "Équilibre alimentaire",
+    2
+   ]
+  ],
+  "num": 69
+ },
+ {
+  "id": "maman-singinou",
+  "title": "La maman de Singinou",
+  "category": "singinou",
+  "rarity": "legendaire",
+  "place": "Le canapé",
+  "img": "photos/w23.jpg",
+  "anecdote": "Derrière chaque grand Singinou, il y a une grande maman.",
+  "stats": [
+   [
+    "Câlins",
+    100
+   ],
+   [
+    "Yeux violets",
+    100
+   ],
+   [
+    "Fierté",
+    95
+   ]
+  ],
+  "num": 70
+ },
+ {
+  "id": "halloween-maquillage",
+  "title": "Halloween terrifiant",
+  "category": "nous",
+  "rarity": "epique",
+  "date": "03/11/2024",
+  "place": "Soirée Halloween",
+  "img": "photos/w07.jpg",
+  "anecdote": "Le maquillage le plus effrayant de la collection. Et pourtant, toujours aussi mignons.",
+  "stats": [
+   [
+    "Effroi",
+    92
+   ],
+   [
+    "Maquillage",
+    95
+   ],
+   [
+    "Sourire flippant",
+    88
+   ]
+  ],
+  "num": 75
  },
  {
   "id": "bisou-camera",
@@ -651,6 +907,56 @@ window.CARDS = [
   "num": 83
  },
  {
+  "id": "raclette",
+  "title": "Le petit bout de raclette",
+  "category": "cultes",
+  "rarity": "chromatique",
+  "place": "À table",
+  "img": "photos/w30.jpg",
+  "anecdote": "« Le petit bout de raclette là, hummmm ❤️ » Bonheur simple.",
+  "stats": [
+   [
+    "Fromage",
+    100
+   ],
+   [
+    "Régime",
+    0
+   ]
+  ],
+  "crop": {
+   "x": 52.5,
+   "y": 13.7,
+   "zoom": 1
+  },
+  "num": 86
+ },
+ {
+  "id": "gilmore",
+  "title": "Gilmore Girls",
+  "category": "films",
+  "rarity": "commune",
+  "place": "Stars Hollow",
+  "anecdote": "La série doudou, à regarder seule avec un grand café. Stars Hollow, c'est un peu ta deuxième maison.",
+  "stats": [
+   [
+    "Café",
+    100
+   ],
+   [
+    "Débit de paroles",
+    99
+   ]
+  ],
+  "img": "photos/illus/gilmore.svg",
+  "crop": {
+   "x": 50,
+   "y": 50,
+   "zoom": 1
+  },
+  "num": 92
+ },
+ {
   "id": "star-ac",
   "title": "Les soirées Staracroque",
   "category": "films",
@@ -674,6 +980,35 @@ window.CARDS = [
    "zoom": 1
   },
   "num": 98
+ },
+ {
+  "id": "bridgerton",
+  "title": "La Chronique des Bridgerton",
+  "category": "films",
+  "rarity": "epique",
+  "place": "20 ans",
+  "anecdote": "Le thème des 20 ans : salle de fête, robes et ambiance Régence. La reine du bal, c'est elle.",
+  "stats": [
+   [
+    "Élégance",
+    100
+   ],
+   [
+    "Bal",
+    95
+   ],
+   [
+    "Âge",
+    20
+   ]
+  ],
+  "img": "photos/illus/bridgerton.svg",
+  "crop": {
+   "x": 50,
+   "y": 50,
+   "zoom": 1
+  },
+  "num": 99
  },
  {
   "id": "van-gogh",
@@ -787,6 +1122,78 @@ window.DAYS = {
      "clla-bis",
      "echarpe-falaises",
      "moue-soleil"
+    ]
+   }
+  ]
+ },
+ "5": {
+  "quiz": {
+   "question": "Où étions-nous en vacances en novembre 2024 ?",
+   "options": [
+    "En Bretagne",
+    "En Normandie",
+    "En Vendée",
+    "Sur la Côte d'Azur"
+   ],
+   "answer": 1
+  },
+  "boosters": [
+   {
+    "name": "Booster pain d'épices",
+    "cards": [
+     "burrito",
+     "attaque-langue",
+     "defile",
+     "sweat-vert",
+     "singinou-chorizo"
+    ]
+   }
+  ]
+ },
+ "6": {
+  "quiz": {
+   "question": "Pendant quel date a-t-on rencontré un dragon ?",
+   "options": [
+    "Bowling",
+    "Escape game",
+    "Minigolf",
+    "Cinéma"
+   ],
+   "answer": 2
+  },
+  "boosters": [
+   {
+    "name": "Booster bonnet",
+    "cards": [
+     "nez-cochon",
+     "maman-singinou",
+     "bridgerton",
+     "clla-bis",
+     "raclette"
+    ]
+   }
+  ]
+ },
+ "7": {
+  "quiz": {
+   "question": "Quel tableau a-t-on refait en pixel art ?",
+   "options": [
+    "La Joconde",
+    "Le Cri",
+    "La Nuit étoilée",
+    "Les Tournesols"
+   ],
+   "answer": 2
+  },
+  "boosters": [
+   {
+    "name": "Booster plaid",
+    "cards": [
+     "saut-falaises",
+     "gilmore",
+     "halloween-maquillage",
+     "ecrasement",
+     "reveil"
     ]
    }
   ]
